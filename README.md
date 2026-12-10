@@ -1,5 +1,7 @@
 # À deux
 
+**[Ouvrir l’application](https://creaturenoire.github.io/a-deux/)**
+
 Application web de budget pour Jason et Aurore. Elle regroupe le budget mensuel, les factures maison, les dépenses et les prêts. Les raccourcis de saisie permettent d’enregistrer un montant et son payeur.
 
 L’application provient du [dépôt perso](https://github.com/CreatureNoire/perso). [Consulter l’index historique](https://creaturenoire.github.io/perso/Index.html).
