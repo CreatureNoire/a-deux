@@ -20,6 +20,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".WidgetReasonActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/WidgetReasonDialog" />
+
         <receiver
             android:name=".QuickWidget"
             android:exported="false"

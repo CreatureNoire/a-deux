@@ -15,6 +15,15 @@
     <string name="widget_date_hint">Toucher pour saisir le jour, le mois puis l’année.</string>
     <string name="widget_amount">Montant</string>
 
+    <string name="widget_reason">Motif (facultatif)…</string>
+    <string name="widget_reason_hint">Toucher pour ajouter le motif de cette dépense.</string>
+    <item name="widget_reason_input" type="id" />
+
+    <style name="WidgetReasonDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:colorAccent">#183C31</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+
     <style name="WidgetRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">0dp</item>

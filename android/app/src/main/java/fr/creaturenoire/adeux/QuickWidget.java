@@ -15,6 +15,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Build;
 import android.os.Looper;
 import android.os.PersistableBundle;
 import android.util.SparseArray;
@@ -50,6 +51,24 @@ public final class QuickWidget extends AppWidgetProvider {
 
     private static SharedPreferences draft(Context context, int id) {
         return context.getSharedPreferences("widget_" + id, Context.MODE_PRIVATE);
+    }
+
+    static boolean canEditReason(Context context, int id) {
+        if (!isOurWidget(context, id)) return false;
+        SharedPreferences p = draft(context, id);
+        return EDITING.equals(p.getString("state", EDITING)) && !p.contains("operation");
+    }
+
+    static String draftReason(Context context, int id) {
+        return draft(context, id).getString("reason", "");
+    }
+
+    static boolean saveReason(Context context, int id, String reason) {
+        // The widget may have been submitted or removed while its dialog was open.
+        if (!canEditReason(context, id)) return false;
+        if (!draft(context, id).edit().putString("reason", WidgetReason.clean(reason)).commit()) return false;
+        render(context, id);
+        return true;
     }
 
     private static WidgetDate dateDraft(SharedPreferences p) {
@@ -201,18 +220,25 @@ public final class QuickWidget extends AppWidgetProvider {
                         .putString("status", invalid.getMessage()).apply();
                 return;
             }
-            // Persist the displayed date together with the operation. Retries reuse this snapshot.
+            final String label;
+            try {
+                label = WidgetReason.label(p.getString("reason", ""), p.getString("target", "facture"));
+            } catch (IllegalArgumentException invalid) {
+                p.edit().putString("status", invalid.getMessage()).apply();
+                return;
+            }
+            // Persist date, amount and label together. Retries reuse this immutable snapshot.
             boolean stored = writeDate(p.edit(), date.select(WidgetDate.AMOUNT))
                     .putString("operation", UUID.randomUUID().toString())
                     .putString("uid", uid).putLong("timestamp", timestamp).putString("month", month)
-                    .putLong("cents", cents).putString("state", QUEUED).commit();
+                    .putLong("cents", cents).putString("operationLabel", label).putString("state", QUEUED).commit();
             if (!stored) {
                 p.edit().putString("state", FAILED).putString("status", "Stockage local indisponible.").apply();
                 return;
             }
         }
         boolean queued = p.edit().putString("state", QUEUED).remove("confirmAbandon")
-                .putString("status", "En attente d’envoi avec une connexion réseau…").commit();
+                .putString("status", "Envoi préparé. Android va le transmettre dès que possible.").commit();
         if (queued) {
             schedule(context, id, p);
         } else {
@@ -223,23 +249,44 @@ public final class QuickWidget extends AppWidgetProvider {
     private static void schedule(Context context, int id, SharedPreferences p) {
         PersistableBundle extras = new PersistableBundle();
         extras.putString("operation", p.getString("operation", ""));
-        JobInfo job = new JobInfo.Builder(id, new ComponentName(context, DeliveryService.class))
+        JobInfo.Builder builder = new JobInfo.Builder(id, new ComponentName(context, DeliveryService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setMinimumLatency(0)
                 .setPersisted(true)
-                .setExtras(extras)
-                .build();
+                .setExtras(extras);
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        // A widget tap is a short user-requested operation, not periodic maintenance.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                if (scheduler.schedule(builder.setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS) return;
+            } catch (IllegalStateException | SecurityException unavailable) {
+                // Keep the durable ordinary job when accelerated execution is unavailable.
+            }
+            builder.setExpedited(false);
+        }
         try {
-            if (context.getSystemService(JobScheduler.class).schedule(job) == JobScheduler.RESULT_SUCCESS) return;
+            if (scheduler.schedule(builder.build()) == JobScheduler.RESULT_SUCCESS) return;
         } catch (IllegalStateException | SecurityException unavailable) {
             // Some launcher profiles disallow persistent background work.
         }
         p.edit().putString("state", FAILED).putString("status", "Planification indisponible. Réessaie.").apply();
     }
 
+    /** Opening the companion resumes existing pending operations, preserving their UUID and data. */
+    public static void resumePending(Context context) {
+        String uid = new AccountsStore(context).getUid();
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (int id : manager.getAppWidgetIds(new ComponentName(context, QuickWidget.class))) {
+            SharedPreferences p = draft(context, id);
+            if (QUEUED.equals(p.getString("state", EDITING)) && DeliveryService.activeJobs.get(id) == null
+                    && uid != null && uid.equals(p.getString("uid", null)))
+                schedule(context, id, p);
+            render(context, id);
+        }
+    }
+
     private static SharedPreferences.Editor clearSubmission(SharedPreferences p) {
         return p.edit().remove("operation").remove("uid").remove("timestamp").remove("month")
-                .remove("cents").remove("confirmAbandon")
+                .remove("cents").remove("confirmAbandon").remove("reason").remove("operationLabel")
                 .remove("dateDay").remove("dateMonth").remove("dateYear")
                 .remove("datePart").remove("dateReplacing").putString("state", EDITING);
     }
@@ -250,6 +297,16 @@ public final class QuickWidget extends AppWidgetProvider {
         Intent intent = new Intent(context, QuickWidget.class).setAction(ACTION).setData(identity)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("key", value);
         return PendingIntent.getBroadcast(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent reasonIntent(Context context, int id) {
+        Uri identity = new Uri.Builder().scheme("adeux-widget").authority("motif")
+                .appendPath(Integer.toString(id)).build();
+        Intent intent = new Intent(context, WidgetReasonActivity.class).setData(identity)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -285,6 +342,13 @@ public final class QuickWidget extends AppWidgetProvider {
         view.setTextViewText(R.id.widget_amount, display);
         view.setContentDescription(R.id.widget_amount, "Montant : " + display + ". Toucher pour saisir le montant.");
         bind(view, R.id.widget_amount, key(context, id, "amount"), editable);
+        String reason = p.contains("operation")
+                ? WidgetReason.submitted(p.getString("operationLabel", null), target)
+                : p.getString("reason", "");
+        view.setTextViewText(R.id.widget_reason, reason.isEmpty() ? "Motif (facultatif)…" : "Motif : " + reason);
+        view.setContentDescription(R.id.widget_reason, (reason.isEmpty() ? "Motif facultatif, non renseigné" : "Motif : " + reason)
+                + (editable ? ". Toucher pour modifier." : ". Saisie en cours, motif conservé."));
+        bind(view, R.id.widget_reason, reasonIntent(context, id), editable && !p.contains("operation"));
         WidgetDate date = dateDraft(p);
         SpannableString dateText = new SpannableString("Date : " + date.display());
         if (editable && date.part != WidgetDate.AMOUNT) {
@@ -324,7 +388,7 @@ public final class QuickWidget extends AppWidgetProvider {
     public static final class DeliveryService extends JobService {
         private final ExecutorService executor = Executors.newFixedThreadPool(2);
         private final Handler main = new Handler(Looper.getMainLooper());
-        private final SparseArray<JobParameters> activeJobs = new SparseArray<>();
+        private static final SparseArray<JobParameters> activeJobs = new SparseArray<>();
 
         @Override public boolean onStartJob(JobParameters params) {
             int id = params.getJobId();
@@ -337,7 +401,8 @@ public final class QuickWidget extends AppWidgetProvider {
             long timestamp = p.getLong("timestamp", 0);
             String month = p.getString("month", "");
             String uid = p.getString("uid", "");
-            String label = "facture".equals(target) ? "Facture maison" : "Dépense du budget";
+            // Old pending operations predate custom labels; retain their original fallback.
+            String label = WidgetReason.submitted(p.getString("operationLabel", null), target);
             activeJobs.put(id, params);
             p.edit().putString("status", "Envoi en cours…").apply();
             render(this, id);
@@ -375,7 +440,7 @@ public final class QuickWidget extends AppWidgetProvider {
             boolean retry = QUEUED.equals(p.getString("state", EDITING))
                     && params.getExtras().getString("operation", "").equals(p.getString("operation", ""));
             if (retry) {
-                p.edit().putString("status", "En attente de la reprise du réseau…").apply();
+                p.edit().putString("status", "Envoi suspendu par Android. Reprise programmée.").apply();
                 render(this, id);
             }
             return retry;

@@ -145,7 +145,8 @@ final class FirebaseClient {
         // L'URL et le corps REST ne doivent jamais être journalisés ou présentés à l'écran.
         String url = DATABASE + path + ".json?auth=" + encode(token);
         if ("GET".equals(method)) url += "&shallow=true";
-        else url += "&print=silent";
+        // Firebase rejects print=silent when If-Match is present (HTTP 400).
+        else if (!createOnly) url += "&print=silent";
         Reply reply = request(url, method, body == null ? null : body.toString(), false, createOnly);
         if (reply.code == 401) synchronized (SESSION_LOCK) { cachedToken = null; }
         return reply;

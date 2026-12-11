@@ -154,6 +154,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         session.screens.add(this);
         updateScreen();
+        QuickWidget.resumePending(this);
     }
 
     @Override protected void onStop() {
@@ -259,7 +260,10 @@ public final class MainActivity extends Activity {
                 main.post(() -> {
                     busy = false;
                     error = result;
-                    if (error.isEmpty()) QuickWidget.refreshAll(context);
+                    if (error.isEmpty()) {
+                        if (signingOut) QuickWidget.refreshAll(context);
+                        else QuickWidget.resumePending(context);
+                    }
                     for (MainActivity screen : screens) screen.updateScreen();
                 });
             }, "adeux-compte").start();

@@ -67,6 +67,22 @@
             android:text="@string/widget_amount"/>
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/widget_reason"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginBottom="3dp"
+        android:paddingHorizontal="10dp"
+        android:background="@drawable/quick_widget_segment"
+        android:gravity="center_vertical"
+        android:text="@string/widget_reason"
+        android:textColor="#F7F1E0"
+        android:textSize="14sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:contentDescription="@string/widget_reason_hint"/>
+
     <LinearLayout style="@style/WidgetRow">
         <TextView android:id="@+id/widget_bill" style="@style/WidgetSegment" android:text="@string/widget_bill"/>
         <TextView android:id="@+id/widget_budget" style="@style/WidgetSegment" android:text="@string/widget_budget"/>
