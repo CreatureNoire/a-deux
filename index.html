@@ -15,7 +15,9 @@
   <link rel="preload" href="./assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./workspace.css">
   <link rel="stylesheet" href="./start.css">
+  <link rel="stylesheet" href="./opening.css">
   <script defer src="./vendor/gsap.min.js"></script>
+  <script defer src="./opening.js"></script>
   <script defer src="./motion.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
@@ -49,11 +51,13 @@
           <div class="signin-divider"><span>ou</span></div>
           <button type="button" id="local-preview-btn" class="signin-local"><i class="device-icon" aria-hidden="true"></i> Ouvrir en local</button>
           <p class="local-login-note">Une session enregistrée uniquement sur cet appareil.</p>
+          <a class="widget-guide-link" href="./widget-android.html">Widget Android</a>
         </form>
       </div>
       <figure class="welcome-art">
         <img src="./assets/cover.webp" width="800" height="1000" alt="" fetchpriority="high">
         <figcaption><span class="cover-avatars" aria-hidden="true"><i>J</i><i>A</i></span> Jason <span class="amp">&amp;</span> Aurore</figcaption>
+        <button type="button" class="opening-replay" aria-label="Rejouer l'ouverture" data-replay-opening><span aria-hidden="true">▷</span> Rejouer l’ouverture</button>
       </figure>
     </main>
   </div>
@@ -85,7 +89,11 @@
     <p id="tab-settings-status" role="status" aria-live="polite"></p>
     <div class="tab-settings-actions"><button type="submit" id="tab-settings-save">Enregistrer</button><button type="button" id="tab-settings-cancel">Annuler</button><button type="button" id="tab-settings-reset">Noms et ordre d’origine</button></div>
   </form>
-<button type="button" class="install-app" data-install hidden>Installer l’app sur cet appareil</button>
+<div class="app-resources">
+  <button type="button" class="install-app" data-install hidden>Installer l’app sur cet appareil</button>
+  <a class="widget-guide-link" href="./widget-android.html">Widget Android</a>
+  <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
+</div>
 <div id="local-backup" hidden><button type="button" id="local-export">Exporter les données locales</button><span>Une copie contient les factures, les dépenses, le budget et les prêts.</span></div>
 </section>
 
@@ -125,6 +133,7 @@
       <button type="button" data-quick-preset="facture" aria-haspopup="dialog"><i class="quick-tile-icon bill-icon" aria-hidden="true"></i><span>Saisir une facture maison</span><i class="tile-plus" aria-hidden="true"></i></button>
       <button type="button" data-quick-preset="budget" aria-haspopup="dialog"><i class="quick-tile-icon ledger-icon" aria-hidden="true"></i><span>Saisir une dépense du budget</span><i class="tile-plus" aria-hidden="true"></i></button>
     </div>
+    <p class="widget-shortcut-help"><a href="./widget-android.html">Ajouter le widget à mon écran d’accueil Android</a></p>
     <section class="budget-panel budget-transfer-panel" aria-labelledby="budget-transfer-heading">
       <h3 id="budget-transfer-heading">Qui doit combien à qui ?</h3>
       <strong id="budget-transfer-balance" role="status"></strong>
@@ -546,7 +555,8 @@
 </div>
 <dialog id="install-dialog" aria-labelledby="install-title">
   <h2 id="install-title">Ajouter À deux à l’écran d’accueil</h2>
-  <p>Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>.</p>
+  <p data-install-android hidden>Dans Chrome, ouvre le menu <strong>⋮</strong>, puis <strong>Ajouter à l’écran d’accueil</strong> ou <strong>Installer l’application</strong>.</p>
+  <p data-install-ios hidden>Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>.</p>
   <form method="dialog"><button type="submit">Compris</button></form>
 </dialog>
 </body>

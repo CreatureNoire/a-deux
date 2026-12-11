@@ -1,13 +1,27 @@
 # À deux
 
-**[Ouvrir l’application](https://creaturenoire.github.io/a-deux/)**
+**[Ouvrir l’application](https://creaturenoire.github.io/a-deux/)** · **[Installer le widget Android](https://creaturenoire.github.io/a-deux/widget-android.html)**
 
-Application web de budget pour Jason et Aurore. Elle regroupe le budget mensuel, les factures maison, les dépenses et les prêts. Les raccourcis de saisie permettent d’enregistrer un montant et son payeur.
+Application de budget pour Jason et Aurore : budget mensuel, factures maison, dépenses et prêts. L’ouverture animée en 3D peut être passée ou rejouée et respecte la préférence de mouvement réduit.
+
+## Widget Android
+
+Télécharger le fichier depuis le guide ci-dessus, installer **À deux · Widget**, puis se connecter avec le même compte que dans le site. Toucher **Ajouter le widget**, ou maintenir une zone vide de l’écran d’accueil et choisir **Widgets → À deux**.
+
+Le widget fonctionne dès Android 8. Son clavier permet de choisir **Facture** ou **Budget**, **Jason** ou **Aurore**, puis de saisir et enregistrer le montant sans ouvrir le site. La date du jour est utilisée. Une demande attend le réseau si nécessaire ; une demande déjà envoyée conserve son identifiant pour éviter les doublons.
+
+Le mot de passe n’est pas conservé. La session du widget est chiffrée avec Android Keystore. Les données du mode local du site restent dans le navigateur et ne sont pas partagées avec le widget.
+
+## Application web
+
+Sur Android, ouvrir le site dans Chrome, puis choisir **Installer l’app** ou **Ajouter à l’écran d’accueil**. L’installation web et le widget Android sont complémentaires.
+
+**Ouvrir en local** enregistre les saisies sur l’appareil. La connexion par e-mail utilise le même projet Firebase et les mêmes données que l’index historique. Une modification faite en mode connecté est visible dans les deux applications. Aucune nouvelle règle Firebase n’est déployée par ce dépôt.
 
 L’application provient du [dépôt perso](https://github.com/CreatureNoire/perso). [Consulter l’index historique](https://creaturenoire.github.io/perso/Index.html).
 
-## Utilisation
+## Développement
 
-Le site est statique. Pour le lancer sur ordinateur, exécuter `python3 -m http.server 8000` à la racine du dépôt, puis ouvrir `http://localhost:8000/`. Pour le publier sur GitHub Pages, choisir la branche `main` et le dossier `/ (root)`.
+Le site est statique : lancer `python -m http.server 8000` à la racine, puis ouvrir `http://localhost:8000/`. GitHub Pages publie `main` depuis `/ (root)`. Les instructions Android se trouvent dans [android/README.md](android/README.md).
 
-**Ouvrir en local** enregistre les saisies sur l’appareil. La connexion par e-mail utilise le même projet Firebase et les mêmes données que l’index historique. Une modification faite en mode connecté est visible dans les deux applications.
+Validation de cette version : compilation Android API 35, signature APK vérifiée, 16 tests de saisie des montants et essais navigateur mobile (animation, accessibilité, saisie locale, rechargement et hors ligne). Aucun compte réel ni donnée Firebase de production n’a été utilisé pour les essais. L’installation et la saisie connectée restent à confirmer sur téléphone réel.

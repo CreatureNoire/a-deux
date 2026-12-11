@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Saisir une facture ou une dépense de budget depuis l’écran d’accueil.</string>
+    <string name="widget_account">Ouvrir mon compte À deux</string>
+    <string name="widget_save">Enregistrer</string>
+    <string name="widget_bill">Facture</string>
+    <string name="widget_budget">Budget</string>
+    <string name="widget_payer_jason" translatable="false">Jason</string>
+    <string name="widget_payer_aurore" translatable="false">Aurore</string>
+    <string name="widget_decimal">Virgule décimale</string>
+    <string name="widget_backspace">Effacer le dernier chiffre</string>
+    <string name="widget_clear">Nouvelle saisie</string>
+    <string name="widget_initial_status">Choisis le payeur et saisis le montant.</string>
+
+    <style name="WidgetRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="WidgetKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">1dp</item>
+        <item name="android:background">@drawable/quick_widget_key</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">#FFFDF8</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lines">1</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="WidgetSegment" parent="WidgetKey">
+        <item name="android:textSize">13sp</item>
+        <item name="android:background">@drawable/quick_widget_segment</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+</resources>

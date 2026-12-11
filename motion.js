@@ -4,12 +4,13 @@
   let pendingShortcut = ['facture', 'budget'].includes(request) ? request : '';
 
   let installPrompt;
+  const isAndroid = /Android/i.test(navigator.userAgent);
   const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function updateInstallButtons() {
     const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     document.querySelectorAll('[data-install]').forEach(button => {
-      button.hidden = installed || (!installPrompt && !isAppleMobile);
+      button.hidden = installed || (!installPrompt && !isAppleMobile && !isAndroid);
     });
   }
   window.addEventListener('beforeinstallprompt', event => {
@@ -27,8 +28,11 @@
       installPrompt = null;
       try { await current.prompt(); }
       finally { updateInstallButtons(); }
-    } else if (isAppleMobile) {
-      document.getElementById('install-dialog').showModal();
+    } else if (isAppleMobile || isAndroid) {
+      const dialog = document.getElementById('install-dialog');
+      dialog.querySelector('[data-install-ios]').hidden = !isAppleMobile;
+      dialog.querySelector('[data-install-android]').hidden = !isAndroid;
+      dialog.showModal();
     }
   }
 
@@ -60,6 +64,7 @@
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (button?.hasAttribute('data-install')) installApp();
+    if (button?.hasAttribute('data-replay-opening')) window.ADeuxOpening?.play();
     if (button?.hasAttribute('data-password-toggle')) {
       const field = document.getElementById('login-password');
       const revealing = field.type === 'password';
@@ -71,31 +76,26 @@
     if (button?.hasAttribute('data-quick-close')) button.closest('dialog')?.close();
   });
 
-  function playOpening() {
-    const gsap = window.gsap;
-    if (!gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try {
-      if (sessionStorage.getItem('adeux-intro-seen')) return;
-      sessionStorage.setItem('adeux-intro-seen', '1');
-    } catch { /* An unavailable session store only affects repeat playback. */ }
-
-    const intro = document.createElement('div');
-    intro.className = 'opening';
-    intro.setAttribute('aria-hidden', 'true');
-    intro.innerHTML = '<div class="opening-mark"><i></i><i></i></div><span>à deux.</span>';
-    document.body.append(intro);
-    const cleanup = () => intro.remove();
-    gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: cleanup, onInterrupt: cleanup })
-      .from(intro.querySelectorAll('i')[0], { x: -40, rotate: -65, opacity: 0, duration: .39 }, 0)
-      .from(intro.querySelectorAll('i')[1], { x: 40, rotate: 65, opacity: 0, duration: .39 }, 0)
-      .from(intro.querySelector('span'), { y: 8, opacity: 0, duration: .3 }, .13)
-      .to(intro, { opacity: 0, duration: .25 }, .52);
-  }
+  // Android may resume the installed window without navigating. Replay on a
+  // longer return to the standalone app, while leaving any open form intact.
+  let hiddenSince = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenSince = Date.now();
+      return;
+    }
+    const away = hiddenSince ? Date.now() - hiddenSince : 0;
+    hiddenSince = 0;
+    if (away < 5 * 60 * 1000 || !window.matchMedia('(display-mode: standalone)').matches) return;
+    if (document.querySelector('dialog[open]') ||
+        document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
+    window.ADeuxOpening?.play();
+  });
 
   function start() {
     updateInstallButtons();
     consumeShortcut();
-    playOpening();
+    if (!document.hidden && !['facture','budget'].includes(request)) window.ADeuxOpening?.play();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

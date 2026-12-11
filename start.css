@@ -108,11 +108,6 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
-.opening { display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 20; pointer-events: none; background: #f4f1e8; }
-.opening span { font: 800 43px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -.08em; }
-.opening-mark { position: relative; width: 68px; height: 54px; }
-.opening-mark i { position: absolute; width: 43px; height: 52px; border: 10px solid #7054c8; border-radius: 50%; left: 0; top: 4px; transform: rotate(27deg); }
-.opening-mark i + i { left: 26px; top: 0; border-color: #ec855e; transform: rotate(-24deg); }
 .signin-primary .signin-arrow { width: 14px; height: 14px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; right: 19px; }
 .signin-arrow::after { content: ""; display: block; position: absolute; width: 17px; height: 2px; background: currentColor; right: -1px; top: -1px; transform-origin: right center; transform: rotate(-45deg); }
 #quick-entry label small { color: #6b6173; font-weight: 400; }
@@ -140,3 +135,28 @@ button { cursor: pointer; }
 #install-dialog p { line-height: 1.6; }
 #install-dialog button { min-height: 44px; width: 100%; background: #403056; color: white; border: 0; border-radius: 10px; }
 @media (max-width: 700px) { .welcome-tools:has(.install-app:not([hidden])) .welcome-family { display: none; } }
+.opening-replay { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; min-height: 42px; border: 1px solid #fff9; border-radius: 22px; background: #fcfaf4ed; color: #382944; font-weight: 650; font-size: 13px; }
+.app-resources { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 14px; }
+.widget-guide-link, #app-content .widget-shortcut-help a { color: #513da5; text-underline-offset: .2em; }
+#login-box .widget-guide-link { justify-self: center; font-size: 14px; padding: 7px; }
+#app-content .widget-shortcut-help { margin: 0 0 1.15rem; font-size: .85rem; }
+@media (max-width: 700px) {
+  .opening-replay { font-size: 0; gap: 0; right: 4px; bottom: 4px; width: 40px; min-height: 40px; justify-content: center; padding: 0; }
+  .opening-replay span { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-replay-opening] { display: none !important; } }
+.widget-help { width: min(100% - 36px, 650px); margin: 0 auto; padding: clamp(24px,6vw,60px) 0 max(40px,env(safe-area-inset-bottom)); }
+.help-back, .help-secondary { color: #56459e; font-weight: 600; text-underline-offset: .2em; }
+.help-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 20px; font-size: 15px; }
+.help-heading { display: flex; gap: 16px; align-items: center; }
+.help-heading img { border-radius: 16px; width: clamp(46px,10vw,64px); height: auto; }
+.help-heading h1 { font: 700 clamp(31px,6vw,48px)/1.04 "Bricolage Grotesque",sans-serif; letter-spacing: -.055em; margin: 0; }
+.help-intro, .help-after, .help-steps p { line-height: 1.55; }
+.help-intro { color: #554f60; font-size: 17px; }
+.help-steps { counter-reset: steps; padding: 0; margin: 24px 0; list-style: none; display: grid; gap: 12px; }
+.help-steps li { position: relative; counter-increment: steps; padding: 19px 19px 19px 52px; border: 1px solid #d5cfcc; border-radius: 15px; background: #fcfaf4; }
+.help-steps li::before { content: counter(steps); position: absolute; top: 20px; left: 16px; border-radius: 50%; width: 25px; height: 25px; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #493696; background: #e7dff4; }
+.help-steps h2 { font: 680 21px/1.2 "Bricolage Grotesque",sans-serif; letter-spacing: -.035em; margin: 0; }
+.help-steps p { margin: 7px 0 0; color: #514a58; }
+.apk-download { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; background: #403056; color: white; text-decoration: none; font-weight: 650; border-radius: 10px; padding: 9px 16px; margin-top: 15px; }
+.help-secondary { display: block; font-size: 13px; margin-top: 10px; }

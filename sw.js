@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '1';
+const revision = '2';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;
@@ -9,6 +9,9 @@ const shellPaths = [
   'app.js',
   'firebase.js',
   'motion.js',
+  'opening.js',
+  'opening.css',
+  'widget-android.html',
   'start.css',
   'workspace.css',
   'vendor/gsap.min.js',
@@ -28,6 +31,8 @@ self.addEventListener('install', event => {
     const cache = await caches.open(cacheName);
     // addAll est atomique : une ressource absente conserve la version active.
     await cache.addAll([...staticURLs].map(url => new Request(url, { cache: 'reload', redirect: 'error' })));
+    // New navigations get the new shell; an already open form is never reloaded.
+    await self.skipWaiting();
   })());
 });
 
@@ -48,9 +53,10 @@ self.addEventListener('fetch', event => {
   let resource = url.href;
   if (request.mode === 'navigate') {
     const entry = url.origin + url.pathname;
-    if (entry !== scope && entry !== indexURL) return;
-    if ([...url.searchParams.keys()].some(key => key !== 'local' && key !== 'saisie')) return;
-    resource = indexURL;
+    if (entry === scope || entry === indexURL) {
+      if ([...url.searchParams.keys()].some(key => key !== 'local' && key !== 'saisie')) return;
+      resource = indexURL;
+    }
   }
   if (!staticURLs.has(resource)) return;
 
