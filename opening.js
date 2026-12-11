@@ -1,4 +1,4 @@
-/* The two mint-edged rings are drawn locally. The entrance never waits for a network asset. */
+/* Engraved elven bands are drawn locally. Title and rings appear together, without a network dependency. */
 (() => {
   'use strict';
 
@@ -40,7 +40,7 @@
     #else
     precision mediump float;
     #endif
-    uniform vec3 clay;
+    uniform vec3 metal;
     uniform sampler2D stamp;
     uniform float gleam;
     varying vec3 surface, local, profile, world, partner;
@@ -48,29 +48,29 @@
       vec3 n = normalize(surface);
       vec3 light = normalize(vec3(-2.2 + gleam*0.55, 2.8, 3.25)-world);
       float shine = max(dot(n, light), 0.0);
-      float contact = max(abs(partner.z)-0.115, abs(length(partner.xy)-0.765)-0.237);
-      float shade = mix(0.69,1.0,smoothstep(0.0,0.48,contact));
-      vec3 color = clay * (0.57 + 0.57*shine) * shade;
-      color += vec3(0.17,0.14,0.12) * pow(max(dot(n, normalize(light + vec3(0,0,1))), 0.0), 14.0);
-      color += vec3(0.07,0.06,0.12) * pow(1.0-abs(n.z),2.0);
+      float contact = max(abs(partner.z)-0.085, abs(length(partner.xy)-0.9125)-0.0875);
+      float shade = mix(0.62,1.0,smoothstep(0.0,0.35,contact));
+      vec3 color = metal * (0.38 + 0.74*shine) * shade;
+      color += vec3(0.59,0.55,0.38) * pow(max(dot(n, normalize(light + vec3(0,0,1))), 0.0), 32.0);
+      color += vec3(0.19,0.25,0.19) * pow(1.0-abs(n.z),3.0);
       float wall = 1.0-smoothstep(0.05,0.75,abs(profile.z));
-      float fluting = cos(atan(local.y,local.x)*88.0);
-      color *= 1.0+wall*(0.104*fluting-0.032);
+      float vine = sin(atan(local.y,local.x)*16.0+local.z*24.0);
+      color *= 1.0-wall*(0.022+0.022*vine);
       if (abs(profile.z)>0.96) {
         vec2 uv = vec2(0.5+local.x*0.5, 0.5-local.y*0.5);
         float engraving = texture2D(stamp, uv).a;
         float lip = texture2D(stamp, uv+vec2(0.0016,0.0026)).a;
-        color = color*(1.0-engraving*0.34) + vec3(0.17,0.14,0.14)*max(lip-engraving,0.0);
+        color = color*(1.0-engraving*0.52) + vec3(0.45,0.43,0.30)*max(lip-engraving,0.0);
       }
       float grain = fract(sin(dot(mod(gl_FragCoord.xy,311.0),vec2(12.9898,4.1414))) * 43758.5453);
-      color += (grain-0.5)*0.016;
+      color += (grain-0.5)*0.009;
       gl_FragColor = vec4(color,1.0);
     }`;
 
-  function coinMesh() {
+  function elvenMesh() {
     // Cross-section from the back face around the outside rim and into the central hole.
-    const profile = [[.555,-.112],[.969,-.112],[1,-.083],[1,.083],[.969,.112],[.555,.112],[.527,.084],[.527,-.084]];
-    const segments = 144;
+    const profile = [[.845,-.085],[.98,-.085],[1,-.04],[1,.04],[.98,.085],[.845,.085],[.825,.04],[.825,-.04]];
+    const segments = 192;
     const vertices = [];
     for (let edge=0; edge<profile.length; edge++) {
       const a = profile[edge], b = profile[(edge+1)%profile.length];
@@ -78,7 +78,8 @@
       const radial = (b[1]-a[1])/length, axial = (a[0]-b[0])/length;
       function point(section,angle) {
         const x=Math.cos(angle), y=Math.sin(angle);
-        vertices.push(section[0]*x, section[0]*y, section[1], radial*x, radial*y, axial);
+        const radius=section[0]+.006*Math.sin(angle*12);
+        vertices.push(radius*x, radius*y, section[1], radial*x, radial*y, axial);
       }
       for (let i=0; i<segments; i++) {
         const from=tau*i/segments, to=tau*(i+1)/segments;
@@ -89,32 +90,46 @@
     return new Float32Array(vertices);
   }
 
-  function mintStamp(gl,initial) {
-    const size = 512, mid = size/2;
+  function elvenStamp(gl,variant) {
+    const size = 1024, mid = size/2;
     const canvas = document.createElement('canvas');
     canvas.width=size; canvas.height=size;
     const ink=canvas.getContext('2d');
     ink.translate(mid,mid);
     ink.strokeStyle='white'; ink.fillStyle='white';
-    for (const radius of [.585,.915,.939]) {
-      ink.beginPath(); ink.lineWidth=radius>.93?2:1.75;
+    ink.lineJoin='round'; ink.lineCap='round';
+    // Two fine borders enclose a continuous vine of individually drawn leaves.
+    for (const radius of [.86,.965]) {
+      ink.beginPath(); ink.lineWidth=2;
       ink.arc(0,0,mid*radius,0,tau); ink.stroke();
     }
-    for (let i=0; i<64; i++) {
-      ink.save(); ink.rotate(tau*i/64);
-      ink.fillRect(-1.3,mid*.868,2.6,i%4===0?7:3.3);
+    const repeats=24;
+    for (let i=0; i<repeats; i++) {
+      ink.save(); ink.rotate(tau*i/repeats+variant*.065);
+      ink.translate(0,-mid*.912);
+      ink.lineWidth=2.8;
+      ink.beginPath(); ink.moveTo(-49,0);
+      ink.bezierCurveTo(-22,-16,22,16,49,0); ink.stroke();
+      for (const side of [-1,1]) {
+        ink.save(); ink.scale(side,side);
+        ink.beginPath(); ink.moveTo(-2,0);
+        ink.bezierCurveTo(8,-18,23,-19,30,-15);
+        ink.bezierCurveTo(22,-6,9,-3,-2,0); ink.stroke();
+        ink.beginPath(); ink.moveTo(2,-2); ink.quadraticCurveTo(15,-9,24,-13); ink.stroke();
+        ink.restore();
+      }
       ink.restore();
     }
-    ink.textAlign='center'; ink.textBaseline='middle';
-    ink.font='italic bold 60px Georgia, serif';
-    ink.fillText(initial,0,-mid*.747+2);
-    for (let side of [-1,1]) {
-      ink.save(); ink.translate(side*mid*.75,0); ink.rotate(Math.PI/4);
-      ink.fillRect(-4.2,-4.2,8.4,8.4); ink.restore();
-    }
-    ink.lineWidth=2.5;
-    for (let offset=-1; offset<=1; offset++) {
-      ink.beginPath(); ink.arc(offset*9,mid*.74,1.5,0,tau); ink.stroke();
+    // Four tiny star settings interrupt the vine, like engraved jeweller's marks.
+    for (let i=0; i<4; i++) {
+      ink.save(); ink.rotate(tau*i/4+variant*.065);
+      ink.translate(0,-mid*.912);
+      ink.clearRect(-12,-19,24,38);
+      ink.lineWidth=2.2;
+      ink.beginPath(); ink.moveTo(0,-18); ink.quadraticCurveTo(3,-3,10,0);
+      ink.quadraticCurveTo(3,3,0,18); ink.quadraticCurveTo(-3,3,-10,0);
+      ink.quadraticCurveTo(-3,-3,0,-18); ink.stroke();
+      ink.restore();
     }
     const texture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -137,7 +152,7 @@
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) { gl.deleteProgram(program); return null; }
     gl.useProgram(program);
-    const attributes=coinMesh();
+    const attributes=elvenMesh();
     const buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,attributes,gl.STATIC_DRAW);
     for (const [name,offset] of [['position',0],['normal',12]]) {
@@ -145,9 +160,9 @@
       gl.enableVertexAttribArray(location); gl.vertexAttribPointer(location,3,gl.FLOAT,false,24,offset);
     }
     const uniforms={};
-    for (const name of ['turn','center','otherTurn','otherCenter','clay','gleam','aspect','roll']) uniforms[name]=gl.getUniformLocation(program,name);
-    const mints=['J','A'].map(initial=>mintStamp(gl,initial));
-    const colors=[[.66,.53,.92],[.98,.55,.405]];
+    for (const name of ['turn','center','otherTurn','otherCenter','metal','gleam','aspect','roll']) uniforms[name]=gl.getUniformLocation(program,name);
+    const engravings=[0,1].map(variant=>elvenStamp(gl,variant));
+    const colors=[[.87,.72,.43],[.73,.81,.72]];
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0,0,0,0);
     function resize() {
@@ -165,7 +180,7 @@
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.uniform1f(uniforms.gleam,animation.light);
         gl.uniform1f(uniforms.roll,-.38+animation.drift*.047);
-        const coins=[animation.left,animation.right].map((travel,i)=>{
+        const rings=[animation.left,animation.right].map((travel,i)=>{
           const sign=i===0?-1:1;
           return {
             center:[sign*(.49+travel*.6),sign*travel*.14,sign*.028],
@@ -173,17 +188,17 @@
           };
         });
         for (let i=0;i<2;i++) {
-          gl.uniform3fv(uniforms.center,coins[i].center);
-          gl.uniform3fv(uniforms.turn,coins[i].turn);
-          gl.uniform3fv(uniforms.otherCenter,coins[1-i].center);
-          gl.uniform3fv(uniforms.otherTurn,coins[1-i].turn);
-          gl.uniform3fv(uniforms.clay,colors[i]);
-          gl.bindTexture(gl.TEXTURE_2D,mints[i]);
+          gl.uniform3fv(uniforms.center,rings[i].center);
+          gl.uniform3fv(uniforms.turn,rings[i].turn);
+          gl.uniform3fv(uniforms.otherCenter,rings[1-i].center);
+          gl.uniform3fv(uniforms.otherTurn,rings[1-i].turn);
+          gl.uniform3fv(uniforms.metal,colors[i]);
+          gl.bindTexture(gl.TEXTURE_2D,engravings[i]);
           gl.drawArrays(gl.TRIANGLES,0,attributes.length/6);
         }
       },
       dispose() {
-        mints.forEach(texture=>gl.deleteTexture(texture));
+        engravings.forEach(texture=>gl.deleteTexture(texture));
         gl.deleteBuffer(buffer); gl.deleteProgram(program);
         gl.getExtension('WEBGL_lose_context')?.loseContext();
       }
@@ -195,13 +210,13 @@
         !getComputedStyle(document.documentElement).getPropertyValue('--adeux-opening-ready').trim()) return false;
     const scene=document.createElement('div');
     scene.id='adeux-opening';
-    scene.innerHTML='<button class="intro-skip" type="button" aria-label="Passer l’animation">Passer</button><div class="intro-lockup" aria-hidden="true"><div class="intro-sculpture"><div class="intro-fallback"><i class="intro-ring"></i><i class="intro-ring"></i></div><canvas></canvas></div><div class="intro-type"><span>à </span><span>deux</span><span class="intro-stop">.</span></div></div>';
+    scene.innerHTML='<button class="intro-skip" type="button" aria-label="Passer l’animation">Passer</button><div class="intro-lockup" aria-hidden="true"><div class="intro-sculpture"><div class="intro-fallback"><i class="intro-ring"></i><i class="intro-ring"></i></div><canvas></canvas></div><div class="intro-type"><span>A-deux</span></div><div class="intro-ornament"><i></i><b>✧</b><i></i></div><p class="intro-caption">JASON &amp; AURORE</p></div>';
     const before=document.activeElement;
     const skip=scene.querySelector('button');
     const canvas=scene.querySelector('canvas');
     const fallback=scene.querySelector('.intro-fallback');
     const word=scene.querySelectorAll('.intro-type span');
-    const pose={left:1.22,right:1.15,light:0,drift:1};
+    const pose={left:.42,right:.38,light:0,drift:1};
     let art, timeline, timeout;
     function finish() {
       if (finishOpening!==finish) return;
@@ -248,12 +263,11 @@
         .to(pose,{left:0,right:0,duration:.46,ease:'sine.inOut'},1)
         .to(pose,{drift:0,duration:1.66,ease:'sine.out'},.08)
         .to(pose,{light:1,duration:.83,ease:'sine.inOut'},.32)
-        .from(word,{yPercent:36,opacity:0,stagger:.07,duration:.54},.85)
-        .from(scene.querySelector('.intro-stop'),{scale:.65,duration:.46,ease:'back.out(1.6)'},1.08)
+        .from(word,{y:9,scale:.98,duration:.91},0)
         .to(scene,{opacity:0,duration:.35,ease:'power1.inOut'},2.14);
       if (!art) {
-        timeline.from(fallback.children[0],{xPercent:-48,rotation:-92,duration:.91},0)
-          .from(fallback.children[1],{xPercent:48,rotation:32,duration:.91},.08);
+        timeline.from(fallback.children[0],{xPercent:-18,rotation:-48,duration:.91},0)
+          .from(fallback.children[1],{xPercent:18,rotation:-15,duration:.91},0);
       }
       return true;
     } catch { finish(); return false; }
@@ -261,3 +275,4 @@
 
   window.ADeuxOpening=Object.freeze({play});
 })();
+

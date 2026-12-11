@@ -1,12 +1,12 @@
-# À deux
+# A-deux
 
 **[Ouvrir l’application](https://creaturenoire.github.io/a-deux/)** · **[Installer le widget Android](https://creaturenoire.github.io/a-deux/widget-android.html)**
 
-Application de budget pour Jason et Aurore : budget mensuel, factures maison, dépenses et prêts. L’ouverture animée en 3D peut être passée ou rejouée et respecte la préférence de mouvement réduit.
+Application de budget pour Jason et Aurore : budget mensuel, factures maison, dépenses et prêts. L’interface elfique associe forêt, parchemin et dorures. Deux anneaux gravés accompagnent le titre A-deux dès la première image de l’ouverture 3D, qui peut être passée ou rejouée et respecte la préférence de mouvement réduit.
 
 ## Widget Android
 
-Télécharger le fichier depuis le guide ci-dessus, installer **À deux · Widget**, puis se connecter avec le même compte que dans le site. Toucher **Ajouter le widget**, ou maintenir une zone vide de l’écran d’accueil et choisir **Widgets → À deux**.
+Télécharger le fichier depuis le guide ci-dessus, installer **A-deux · Widget**, puis se connecter avec le même compte que dans le site. Toucher **Ajouter le widget**, ou maintenir une zone vide de l’écran d’accueil et choisir **Widgets → A-deux**.
 
 Le widget fonctionne dès Android 8. Son clavier permet de choisir **Facture** ou **Budget**, **Jason** ou **Aurore**, puis de saisir et enregistrer le montant sans ouvrir le site. La date du jour est utilisée. Une demande attend le réseau si nécessaire ; une demande déjà envoyée conserve son identifiant pour éviter les doublons.
 
@@ -25,3 +25,5 @@ L’application provient du [dépôt perso](https://github.com/CreatureNoire/per
 Le site est statique : lancer `python -m http.server 8000` à la racine, puis ouvrir `http://localhost:8000/`. GitHub Pages publie `main` depuis `/ (root)`. Les instructions Android se trouvent dans [android/README.md](android/README.md).
 
 Validation de cette version : compilation Android API 35, signature APK vérifiée, 16 tests de saisie des montants et essais navigateur mobile (animation, accessibilité, saisie locale, rechargement et hors ligne). Aucun compte réel ni donnée Firebase de production n’a été utilisé pour les essais. L’installation et la saisie connectée restent à confirmer sur téléphone réel.
+
+Version Android 1.1.0 : thème elfique, même identifiant et même certificat de signature que la version précédente. Une installation par-dessus conserve la connexion et les brouillons locaux.

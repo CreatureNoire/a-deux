@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '2';
+const revision = '3-elven';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;
@@ -11,13 +11,14 @@ const shellPaths = [
   'motion.js',
   'opening.js',
   'opening.css',
+  'elven.css',
   'widget-android.html',
   'start.css',
   'workspace.css',
   'vendor/gsap.min.js',
   'assets/bricolage.woff2',
   'assets/dm-sans.woff2',
-  'assets/cover.webp',
+  'assets/elven-grove.svg',
   'assets/icon.svg',
   'assets/icon-180.png',
   'assets/icon-192.png',

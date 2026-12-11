@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Saisir une facture ou une dépense de budget depuis l’écran d’accueil.</string>
-    <string name="widget_account">Ouvrir mon compte À deux</string>
+    <string name="widget_account">Ouvrir mon compte A-deux</string>
     <string name="widget_save">Enregistrer</string>
     <string name="widget_bill">Facture</string>
     <string name="widget_budget">Budget</string>
@@ -28,7 +28,7 @@
         <item name="android:gravity">center</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:textColor">#FFFDF8</item>
+        <item name="android:textColor">#F7F1E0</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:lines">1</item>
         <item name="android:focusable">true</item>

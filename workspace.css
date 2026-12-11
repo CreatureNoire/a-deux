@@ -1,15 +1,15 @@
 /* The four ledgers share the same reading rhythm and controls. */
 #app-content {
-  --ink: #282439;
-  --muted: #625e6b;
-  --accent: #5742b0;
-  --lavender: #e9e3fa;
-  --surface: #fffdf8;
-  --paper: #f4f1e8;
-  --rule: #d7d2ca;
-  --control: #b6b0bd;
+  --ink: #183c31;
+  --muted: #596858;
+  --accent: #315c45;
+  --sage: #dce5d2;
+  --surface: #fcf9ef;
+  --paper: #f2ecdc;
+  --rule: #d1c9ad;
+  --control: #a2ad96;
   --danger: #942d30;
-  --heading: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --heading: Georgia, "Times New Roman", serif;
   display: none;
   box-sizing: border-box;
   width: min(100%, 80rem);
@@ -47,10 +47,10 @@
 }
 #app-content button:disabled { opacity: .48; cursor: not-allowed; }
 @media (hover: hover) {
-  #app-content button:not(:disabled):hover { background-color: var(--lavender); border-color: var(--accent); }
+  #app-content button:not(:disabled):hover { background-color: var(--sage); border-color: var(--accent); }
 }
 #app-content :is(button,input,select,textarea,summary,[tabindex]):focus-visible {
-  outline: 3px solid #7356de;
+  outline: 3px solid #78bc94;
   outline-offset: 3px;
 }
 #app-content :is(input:not([type="checkbox"]),select,textarea) {
@@ -68,7 +68,7 @@
   line-height: 1.35;
 }
 #app-content textarea { min-height: 5rem; resize: vertical; }
-#app-content ::placeholder { color: #77727d; opacity: 1; }
+#app-content ::placeholder { color: #717e76; opacity: 1; }
 #app-content input[type="checkbox"] {
   flex: none;
   width: 1.2rem;
@@ -94,8 +94,8 @@
 }
 @media (hover: hover) {
   #app-content :is(.budget-primary,.house-primary,.loans-primary,#tab-settings-save,#budget-save-salary,.card > button):not(:disabled):hover {
-    border-color: #38287f;
-    background: #38287f;
+    border-color: #3d6a50;
+    background: #3d6a50;
   }
 }
 #app-content :is(.budget-danger,.delete,[data-house-delete]) { color: var(--danger); }
@@ -270,13 +270,13 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
   min-width: 0;
   min-height: 10.1rem;
   padding: clamp(1.2rem, 2.2vw, 1.7rem);
-  border: 1px solid #cbc2e1;
+  border: 1px solid #c9dad0;
   border-radius: 1.15rem;
-  background: #e5def6;
-  color: #312843;
+  background: #dce5d2;
+  color: #2e3d34;
 }
-.budget-metric.actual { background: #fae3d6; border-color: #eacabb; color: #493134; }
-.budget-metric:is(.remaining,.negative) { background: var(--ink); border-color: var(--ink); color: #f7f1ff; }
+.budget-metric.actual { background: #efe2bf; border-color: #d7c59b; color: #574820; }
+.budget-metric:is(.remaining,.negative) { background: var(--ink); border-color: var(--ink); color: #f9f4e3; }
 .budget-metric::after {
   content: "";
   position: absolute;
@@ -292,7 +292,7 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
   opacity: .12;
 }
 .budget-metric.actual::after { border-radius: 1rem; transform: rotate(38deg); }
-.budget-metric.remaining::after, .budget-metric.negative::after { color: #b3a5eb; opacity: .3; }
+.budget-metric.remaining::after, .budget-metric.negative::after { color: #b6dac5; opacity: .3; }
 .budget-metric-label { font-size: .88rem; font-weight: 650; }
 .budget-metric strong {
   margin: .55rem 0 .7rem;
@@ -300,7 +300,7 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
   letter-spacing: -.06em;
   overflow-wrap: anywhere;
 }
-.budget-metric.negative strong { color: #ffb1a1; }
+.budget-metric.negative strong { color: #f3bb93; }
 .budget-metric small { margin-top: auto; font-size: .76rem; line-height: 1.4; }
 #app-content .budget-transfer-panel {
   display: grid;
@@ -309,7 +309,7 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
   gap: .2rem 1.35rem;
   margin: .85rem 0 1.3rem;
   padding-block: 1rem;
-  border-left: .3rem solid #9782db;
+  border-left: .3rem solid #97c6ab;
 }
 #app-content .budget-transfer-panel h3 { font-size: 1.1rem; }
 #budget-transfer-balance { font-family: var(--heading); font-size: 1.18rem; }
@@ -321,7 +321,7 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
 .budget-bulk-controls { align-items: end; margin: 1.2rem 0; }
 .budget-quick { align-items: center; margin: .8rem 0 1.1rem; }
 .budget-quick > span { width: 100%; font-size: .8rem; color: var(--muted); }
-#app-content .budget-quick button { min-height: 2.5rem; padding: .45rem .8rem; border-radius: 1.5rem; border-color: #c9c1db; background: #f5f0ff; color: #4a3977; }
+#app-content .budget-quick button { min-height: 2.5rem; padding: .45rem .8rem; border-radius: 1.5rem; border-color: #c7d5cd; background: #f5faf7; color: #486855; }
 .budget-list-title, .list-total, .loan-balance, .budget-loan-footer {
   display: flex;
   justify-content: space-between;
@@ -340,7 +340,7 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
 .budget-row-actions { grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; }
 #app-content .budget-check, #app-content .remb-label { display: flex; gap: .65rem; align-items: center; min-height: 2.75rem; font-weight: 500; cursor: pointer; }
 #app-content .budget-empty, #app-content .house-empty { margin: .85rem 0 .5rem; color: var(--muted); }
-.budget-editor { margin: 1rem 0; padding: clamp(.85rem,2vw,1.3rem); background: #f4f0fb; border: 1px solid #c5b9df; border-radius: .8rem; }
+.budget-editor { margin: 1rem 0; padding: clamp(.85rem,2vw,1.3rem); background: #f3f8f5; border: 1px solid #c2d6ca; border-radius: .8rem; }
 #app-content .budget-editor > :is(.budget-help,.budget-editor-grid,.budget-check) { margin-top: .7rem; }
 .budget-editor-grid, .loans-fields, .house-form, .salaires-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem 1rem; }
 .budget-editor-wide, .loans-wide, .house-wide, .house-form > :is(.house-actions,.house-status) { grid-column: 1/-1; }
@@ -366,14 +366,14 @@ body.local-mode .header-actions .local-status { display: inline-flex; align-item
 #app-content details.budget-panel { margin-top: 1rem; padding-block: .8rem; }
 .budget-loan-recap > summary > strong { margin-left: auto; }
 .budget-disclosure, .house-toggle { display: grid; place-items: center; flex-shrink: 0; color: var(--accent); font-size: 1.35rem; line-height: 1; }
-.budget-disclosure { width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--lavender); }
+.budget-disclosure { width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--sage); }
 details[open] > summary > .budget-disclosure { transform: rotate(45deg); }
 .budget-badge, #app-content .badge, .loans-person-list > span {
   display: inline-block;
   padding: .18rem .55rem;
   border-radius: 1.3rem;
-  background: var(--lavender);
-  color: #48346c;
+  background: var(--sage);
+  color: #415f4e;
   font-size: .75rem;
   font-weight: 650;
 }
@@ -389,8 +389,8 @@ details[open] > summary > .budget-disclosure { transform: rotate(45deg); }
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 1rem;
 }
-#app-content .card { display: grid; align-content: start; gap: .75rem; border-top: 4px solid #ae98de; }
-#app-content .card.aurore { border-top-color: #e99c7e; }
+#app-content .card { display: grid; align-content: start; gap: .75rem; border-top: 4px solid #7a967c; }
+#app-content .card.aurore { border-top-color: #b99752; }
 #app-content .card h2 { font-size: 1.45rem; margin-bottom: .35rem; }
 #app-content .card .pourcentage-label { margin-bottom: -.45rem; }
 #app-content .card > button { justify-self: start; }
@@ -399,9 +399,9 @@ details[open] > summary > .budget-disclosure { transform: rotate(45deg); }
 #app-content .add-libelle { margin-top: .75rem; }
 #app-content :is(.add-libelle,.house-list-tools) input { flex: 1 1 12rem; width: auto; }
 #app-content .house-list-tools select { width: auto; flex: 0 1 auto; }
-.libelle-chip { display: inline-flex; align-items: center; gap: .22rem; padding-left: .72rem; color: var(--accent); background: var(--lavender); border-radius: 2rem; cursor: pointer; font-size: .85rem; }
+.libelle-chip { display: inline-flex; align-items: center; gap: .22rem; padding-left: .72rem; color: var(--accent); background: var(--sage); border-radius: 2rem; cursor: pointer; font-size: .85rem; }
 #app-content .lib-remove { width: 2rem; min-height: 2rem; border: 0; background: transparent; padding: 0; font-size: 1.1rem; color: var(--danger); }
-#app-content .bilan { border-left: .3rem solid #9782db; }
+#app-content .bilan { border-left: .3rem solid #97c6ab; }
 #app-content .solde { font: 650 1.25rem/1.35 var(--heading); }
 #app-content :is(.solde,#depenses-recap) .comment-line { font-family: inherit; }
 #app-content #depenses-budget-note, #app-content #total-mois { font-size: .88rem; color: var(--muted); }
@@ -429,21 +429,21 @@ details[open] > summary > .budget-disclosure { transform: rotate(45deg); }
 }
 #app-content caption { padding: .9rem; text-align: left; font-family: var(--heading); font-size: 1.04rem; font-weight: 650; }
 #app-content :is(th,td) { padding: .7rem .8rem; vertical-align: middle; }
-#app-content th { background: #eae6df; color: #514a5a; font-size: .76rem; font-weight: 700; }
+#app-content th { background: #eae6df; color: #4d5751; font-size: .76rem; font-weight: 700; }
 #app-content td { border-top: 1px solid var(--rule); }
 #app-content tbody tr:nth-child(even) { background: #fbf8f2; }
 #app-content :is(td:nth-child(3),td:nth-child(5)) { overflow-wrap: anywhere; }
 #app-content .empty { color: var(--muted); padding: 1.5rem .85rem; }
 #app-content .actions { white-space: nowrap; }
 #app-content .actions button { padding: .35rem .5rem; min-width: 2.4rem; min-height: 2.55rem; margin: .1rem; }
-#app-content :is(.badge.aurore,.badge.remb) { color: #6b3b31; background: #f8dece; }
+#app-content :is(.badge.aurore,.badge.remb) { color: #715721; background: #eee1bd; }
 #app-content :is(.paye,.loan-paid) td:first-child { border-left: 3px solid #6b916b; }
 #app-content .montant-remb { color: #2a633c; font-weight: 650; }
 .house-toggle::before { content:"+"; }
 details[open] > summary .house-toggle::before { content:"−"; }
 .house-totals { margin-top: .6rem; }
-.house-total, .loans-totals > div { padding: 1rem; background: #f0edf5; border-radius: .72rem; }
-.house-total-current, .loans-totals > div:last-child { background: var(--lavender); }
+.house-total, .loans-totals > div { padding: 1rem; background: #eff3f1; border-radius: .72rem; }
+.house-total-current, .loans-totals > div:last-child { background: var(--sage); }
 .house-total > span, .loans-totals span { display:block; font-size: .83rem; }
 .house-total > strong, .loans-totals strong { display:block; margin-top:.4rem; font: 700 clamp(1.25rem,3vw,2rem)/1.1 var(--heading); letter-spacing:-.04em; }
 #app-content .house-breakdown { margin: 1rem 0 1.25rem; }
@@ -468,14 +468,14 @@ details[open] > summary .house-toggle::before { content:"−"; }
 .loans-layout { margin: 1rem 0; align-items: start; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); }
 #app-content .loans-person-panel { padding-block: .7rem; }
 #app-content .loans-person-panel > summary { justify-content: flex-start; color: var(--accent); }
-#app-content .loans-overview > .loans-panel { background: #ede8f8; border-color: #d6cde9; }
+#app-content .loans-overview > .loans-panel { background: #ecf4ef; border-color: #d4e2da; }
 #app-content .loans-overview > p { padding: .75rem 1rem; }
 #app-content .loans-person-note { margin: .85rem 0 .45rem; }
-#app-content .loans-person-list > .loans-child { background: #f7decd; color: #714235; }
+#app-content .loans-person-list > .loans-child { background: #eee1bd; color: #715721; }
 .loans-optional { font-weight: 400; color: var(--muted); }
 #app-content #loan-form > .loans-fields { margin-top: 1rem; }
 #app-content .loans-percent-help { margin-top: .75rem; }
-#app-content .loan-preview { margin-top: .75rem; border-radius: .55rem; padding: .75rem .85rem; background: #f1ecf8; color: #4a3a68; font-size: .9rem; }
+#app-content .loan-preview { margin-top: .75rem; border-radius: .55rem; padding: .75rem .85rem; background: #eff5f1; color: #455d4f; font-size: .9rem; }
 .loans-history-toolbar label { min-width: 9rem; }
 #app-content .loans-table-scroll, #app-content .loans-totals { margin-top: .85rem; }
 .loans-amount-cell { text-align: right; }
@@ -509,10 +509,10 @@ details[open] > summary .house-toggle::before { content:"−"; }
     border: 0;
     border-top: 1px solid var(--rule);
     background: var(--surface);
-    box-shadow: 0 -.3rem 1rem #2824390c;
+    box-shadow: 0 -.3rem 1rem #29342e0c;
   }
   #app-content .tab { flex-direction: column; min-width: 0; min-height: 3.6rem; padding: .35rem .12rem; gap: .22rem; border: 0; border-radius: .6rem; font-size: .68rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
-  #app-content .tab.active { background: var(--lavender); }
+  #app-content .tab.active { background: var(--sage); }
   .tab::before { width: 1.25rem; height: 1.25rem; }
   .budget-header { display: block; }
   .budget-header, .loans-header, .section-intro { margin: 1.7rem 0 1.15rem; }

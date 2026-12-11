@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -37,19 +38,19 @@ import java.util.Set;
 
 /** Account and launcher setup for the native À deux home-screen widget. */
 public final class MainActivity extends Activity {
-    private static final int PAPER = 0xfff4f1e8;
-    private static final int PANEL = 0xfffffcf7;
-    private static final int INK = 0xff292438;
-    private static final int MUTED = 0xff60586c;
-    private static final int LINE = 0xffd5ced5;
-    private static final int PURPLE = 0xff6047af;
-    private static final int SALMON = 0xffdf835f;
+    private static final int PAPER = 0xfff2ecdc;
+    private static final int PANEL = 0xfffffaf0;
+    private static final int INK = 0xff183c31;
+    private static final int MUTED = 0xff536654;
+    private static final int LINE = 0xffc7bb9b;
+    private static final int FOREST = 0xff245541;
+    private static final int GOLD = 0xffb99752;
     private static final int ERROR = 0xff983d32;
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
     private static final String MANUAL =
             "Sur l’écran d’accueil du téléphone, fais un appui long sur un espace vide. "
-            + "Ouvre Widgets, cherche « À deux », puis maintiens le widget pour le placer.";
+            + "Ouvre Widgets, cherche « A-deux », puis maintiens le widget pour le placer.";
 
     private static AccountSession session;
     private LinearLayout login;
@@ -89,18 +90,20 @@ public final class MainActivity extends Activity {
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.addView(new BrandMark(this), new LinearLayout.LayoutParams(dp(42), dp(35)));
-        TextView wordmark = text("À deux.", 30, INK, true);
-        wordmark.setLetterSpacing(-0.055f);
+        TextView wordmark = text("A-deux", 30, INK, true);
+        wordmark.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        wordmark.setLetterSpacing(0.015f);
         brand.addView(wordmark);
         page.addView(brand);
-        add(page, heading("Le widget du foyer", 34), 25);
+        page.addView(new ElvenDivider(this), new LinearLayout.LayoutParams(MATCH, dp(30)));
+        add(page, heading("Le widget du foyer", 34), 7);
         add(page, text("Enregistre une facture ou une dépense depuis ton écran d’accueil.", 16, MUTED, false), 6);
 
         LinearLayout accountCard = card(page);
         login = column();
         accountCard.addView(login);
         add(login, heading("Connexion", 23), 0);
-        add(login, text("Utilise l’adresse e-mail et le mot de passe de ton compte À deux.", 15, MUTED, false), 5);
+        add(login, text("Utilise l’adresse e-mail et le mot de passe de ton compte A-deux.", 15, MUTED, false), 5);
         email = input(login, "Adresse e-mail", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         email.setAutofillHints(View.AUTOFILL_HINT_USERNAME, View.AUTOFILL_HINT_EMAIL_ADDRESS);
         email.setImeOptions(EditorInfo.IME_ACTION_NEXT);
@@ -272,7 +275,7 @@ public final class MainActivity extends Activity {
     private LinearLayout card(LinearLayout parent) {
         LinearLayout box = column();
         box.setPadding(dp(19), dp(20), dp(19), dp(20));
-        box.setBackground(background(PANEL, LINE, 18));
+        box.setBackground(background(PANEL, LINE, 14));
         add(parent, box, 18);
         return box;
     }
@@ -288,7 +291,8 @@ public final class MainActivity extends Activity {
 
     private TextView heading(String value, int sp) {
         TextView view = text(value, sp, INK, true);
-        view.setLetterSpacing(-0.03f);
+        view.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+        view.setLetterSpacing(0.005f);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) view.setAccessibilityHeading(true);
         return view;
     }
@@ -307,8 +311,8 @@ public final class MainActivity extends Activity {
         field.setPadding(dp(12), dp(8), dp(12), dp(8));
         field.setMinHeight(dp(48));
         android.graphics.drawable.StateListDrawable inputBackground = new android.graphics.drawable.StateListDrawable();
-        inputBackground.addState(new int[]{android.R.attr.state_focused}, background(Color.WHITE, PURPLE, 10));
-        inputBackground.addState(new int[]{}, background(Color.WHITE, LINE, 10));
+        inputBackground.addState(new int[]{android.R.attr.state_focused}, background(PANEL, FOREST, 8));
+        inputBackground.addState(new int[]{}, background(PANEL, LINE, 8));
         field.setBackground(inputBackground);
         add(parent, field, 5);
         return field;
@@ -318,13 +322,13 @@ public final class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(filled ? Color.WHITE : PURPLE);
+        button.setTextColor(filled ? Color.WHITE : FOREST);
         button.setTextSize(16);
         button.setMinHeight(dp(48));
         button.setStateListAnimator(null);
         button.setBackgroundTintList(null);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337c70a5),
-                background(filled ? PURPLE : PANEL, filled ? PURPLE : LINE, 12), null));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33b99752),
+                background(filled ? FOREST : PANEL, filled ? GOLD : LINE, 10), null));
         add(parent, button, 16);
         return button;
     }
@@ -347,28 +351,69 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    /** Fine vine ornament; excluded from the reading and focus order. */
+    private static final class ElvenDivider extends View {
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ElvenDivider(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.save();
+            canvas.scale(getWidth() / 400f, getHeight() / 30f);
+            ink.setColor(LINE);
+            ink.setStrokeWidth(1);
+            canvas.drawLine(0, 15, 179, 15, ink);
+            canvas.drawLine(221, 15, 400, 15, ink);
+            ink.setColor(GOLD);
+            ink.setStyle(Paint.Style.STROKE);
+            Path leaf = new Path();
+            leaf.moveTo(187, 15);
+            leaf.cubicTo(195, 13, 200, 8, 200, 4);
+            leaf.cubicTo(200, 8, 205, 13, 213, 15);
+            leaf.cubicTo(205, 17, 200, 22, 200, 26);
+            leaf.cubicTo(200, 22, 195, 17, 187, 15);
+            canvas.drawPath(leaf, ink);
+            canvas.drawLine(180, 15, 220, 15, ink);
+            canvas.restore();
+        }
+    }
+
     private static final class BrandMark extends View {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         BrandMark(Context context) {
             super(context);
             ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(4);
+            ring.setStrokeCap(Paint.Cap.ROUND);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        private void drawRing(Canvas canvas, int color, float centerX, float centerY, float rotation) {
+            canvas.save();
+            canvas.rotate(rotation, centerX, centerY);
+            ring.setColor(color);
+            ring.setStrokeWidth(1.7f);
+            canvas.drawOval(centerX - 8.5f, centerY - 12, centerX + 8.5f, centerY + 12, ring);
+            ring.setStrokeWidth(0.65f);
+            canvas.drawOval(centerX - 6.7f, centerY - 10.1f, centerX + 6.7f, centerY + 10.1f, ring);
+            Path leaf = new Path();
+            leaf.moveTo(centerX, centerY - 14);
+            leaf.cubicTo(centerX - 4, centerY - 11, centerX - 3.5f, centerY - 8, centerX, centerY - 6);
+            leaf.cubicTo(centerX + 3.5f, centerY - 8, centerX + 4, centerY - 11, centerX, centerY - 14);
+            ring.setStrokeWidth(0.85f);
+            canvas.drawPath(leaf, ring);
+            canvas.drawLine(centerX, centerY - 14, centerX, centerY - 6, ring);
+            canvas.restore();
         }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             canvas.save();
             canvas.scale(getWidth() / 42f, getHeight() / 35f);
-            ring.setColor(PURPLE);
-            canvas.save();
-            canvas.rotate(26, 15, 19);
-            canvas.drawOval(6, 8, 24, 30, ring);
-            canvas.restore();
-            ring.setColor(SALMON);
-            canvas.rotate(-23, 24, 16);
-            canvas.drawOval(15, 5, 33, 27, ring);
+            drawRing(canvas, GOLD, 15, 19, 26);
+            drawRing(canvas, FOREST, 26, 17, -23);
             canvas.restore();
         }
     }

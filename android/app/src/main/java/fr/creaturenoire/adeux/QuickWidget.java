@@ -37,9 +37,9 @@ public final class QuickWidget extends AppWidgetProvider {
             R.id.widget_key_4, R.id.widget_key_5, R.id.widget_key_6, R.id.widget_key_7,
             R.id.widget_key_8, R.id.widget_key_9
     };
-    private static final int LIGHT = Color.rgb(255, 253, 248);
-    private static final int DARK = Color.rgb(48, 37, 61);
-    private static final int CORAL = Color.rgb(255, 188, 171);
+    private static final int LIGHT = Color.rgb(247, 241, 224);
+    private static final int DARK = Color.rgb(24, 60, 49);
+    private static final int ALERT = Color.rgb(244, 186, 163);
 
     private static SharedPreferences draft(Context context, int id) {
         return context.getSharedPreferences("widget_" + id, Context.MODE_PRIVATE);
@@ -240,7 +240,7 @@ public final class QuickWidget extends AppWidgetProvider {
         view.setViewVisibility(R.id.widget_abandon, failed ? View.VISIBLE : View.GONE);
         bind(view, R.id.widget_abandon, key(context, id, "abandon"), failed);
         view.setTextViewText(R.id.widget_status, p.getString("status", context.getString(R.string.widget_initial_status)));
-        view.setTextColor(R.id.widget_status, failed ? CORAL : LIGHT);
+        view.setTextColor(R.id.widget_status, failed ? ALERT : LIGHT);
         AppWidgetManager.getInstance(context).updateAppWidget(id, view);
     }
 

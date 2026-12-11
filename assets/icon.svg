@@ -1,8 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#282439"/>
-  <g transform="rotate(-32 256 256)" fill="none" stroke-width="42">
-    <rect x="98" y="175" width="200" height="162" rx="81" stroke="#b6a4f5"/>
-    <rect x="214" y="175" width="200" height="162" rx="81" stroke="#f48664"/>
-    <path d="M217 175a81 81 0 0 1 77 56" stroke="#b6a4f5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="A-deux, deux anneaux elfiques entrelacés">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#285342"/><stop offset="1" stop-color="#102e25"/></linearGradient>
+ <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#e8d7a1"/><stop offset=".4" stop-color="#c5a764"/><stop offset=".72" stop-color="#92753f"/><stop offset="1" stop-color="#dfc992"/></linearGradient>
+ <linearGradient id="silver" x2=".8" y2="1"><stop stop-color="#edf0d8"/><stop offset=".45" stop-color="#b8c5a4"/><stop offset="1" stop-color="#769178"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="28" y="28" width="456" height="456" rx="87" fill="none" stroke="#a48e54" stroke-opacity=".5" stroke-width="2"/>
+<path d="M256 61L265 85L256 109L247 85Z" fill="#c6ae6e"/>
+<g fill="none">
+ <ellipse cx="201" cy="255" rx="101" ry="132" transform="rotate(-30 201 255)" stroke="#071d15" stroke-width="29" opacity=".4"/>
+ <ellipse cx="311" cy="255" rx="101" ry="132" transform="rotate(30 311 255)" stroke="#071d15" stroke-width="29" opacity=".4"/>
+ <ellipse cx="201" cy="249" rx="101" ry="132" transform="rotate(-30 201 249)" stroke="url(#gold)" stroke-width="21"/>
+ <ellipse cx="201" cy="249" rx="101" ry="132" transform="rotate(-30 201 249)" stroke="#f0e2b9" stroke-opacity=".65" stroke-width="2"/>
+ <ellipse cx="311" cy="249" rx="101" ry="132" transform="rotate(30 311 249)" stroke="url(#silver)" stroke-width="21"/>
+ <ellipse cx="311" cy="249" rx="101" ry="132" transform="rotate(30 311 249)" stroke="#f4f4dd" stroke-opacity=".6" stroke-width="2"/>
+ <!-- Restore the lower gold crossing to weave the two bands. -->
+ <path d="M248 370C219 375 184 357 160 334" stroke="url(#gold)" stroke-width="21"/>
+ <path d="M248 370C219 375 184 357 160 334" stroke="#f0e2b9" stroke-opacity=".65" stroke-width="2"/>
+</g>
+<g fill="#ead9a5">
+ <path d="M110 191C90 171 97 145 116 133C125 160 124 178 110 191Z"/>
+ <path d="M110 191C132 188 148 169 143 149C125 155 112 172 110 191Z"/>
+</g>
+<g fill="#d6e0bf">
+ <path d="M402 191C422 171 415 145 396 133C387 160 388 178 402 191Z"/>
+ <path d="M402 191C380 188 364 169 369 149C387 155 400 172 402 191Z"/>
+</g>
+<path d="M208 421C234 436 278 436 304 421M233 434L256 451L279 434" fill="none" stroke="#b99752" stroke-width="3" stroke-linecap="round"/>
 </svg>

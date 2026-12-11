@@ -7,7 +7,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_adeux"
-        android:label="À deux · Widget"
+        android:label="A-deux · Widget"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
@@ -23,7 +23,7 @@
         <receiver
             android:name=".QuickWidget"
             android:exported="false"
-            android:label="Saisie À deux">
+            android:label="Saisie A-deux">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

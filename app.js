@@ -1705,7 +1705,7 @@ const BudgetModel = (() => {
       tbody.innerHTML = `<tr><td colspan="7" class="empty">Rien pour cette période</td></tr>`;
       const soldeEl = document.getElementById(soldeId);
       soldeEl.textContent = '✅ Tout est équilibré';
-      soldeEl.style.color = '#059669';
+      soldeEl.style.color = '#2e6a4d';
       return { jasonDoit: 0, auroreDoit: 0, totalDepense: 0 };
     }
 
@@ -1815,13 +1815,13 @@ const BudgetModel = (() => {
     const soldeEl = document.getElementById(soldeId);
     if (Math.abs(net) < 0.01) {
       soldeEl.textContent = '✅ Tout est équilibré';
-      soldeEl.style.color = '#059669';
+      soldeEl.style.color = '#2e6a4d';
     } else if (net > 0) {
       soldeEl.textContent = `Aurore doit ${net.toFixed(2)} € à Jason`;
-      soldeEl.style.color = '#2563eb';
+      soldeEl.style.color = '#426452';
     } else {
       soldeEl.textContent = `Jason doit ${(-net).toFixed(2)} € à Aurore`;
-      soldeEl.style.color = '#db2777';
+      soldeEl.style.color = '#92652c';
     }
     if(provisionalBalance)soldeEl.textContent='Estimation provisoire · '+soldeEl.textContent;
     return { jasonDoit, auroreDoit, totalDepense };
