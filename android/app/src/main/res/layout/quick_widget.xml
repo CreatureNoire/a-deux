@@ -47,6 +47,26 @@
             android:maxLines="1"/>
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginBottom="3dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+        <TextView
+            android:id="@+id/widget_date"
+            style="@style/WidgetKey"
+            android:layout_weight="3"
+            android:text="@string/widget_date"
+            android:textSize="16sp"
+            android:contentDescription="@string/widget_date_hint"/>
+        <TextView
+            android:id="@+id/widget_edit_amount"
+            style="@style/WidgetSegment"
+            android:layout_weight="1"
+            android:text="@string/widget_amount"/>
+    </LinearLayout>
+
     <LinearLayout style="@style/WidgetRow">
         <TextView android:id="@+id/widget_bill" style="@style/WidgetSegment" android:text="@string/widget_bill"/>
         <TextView android:id="@+id/widget_budget" style="@style/WidgetSegment" android:text="@string/widget_budget"/>

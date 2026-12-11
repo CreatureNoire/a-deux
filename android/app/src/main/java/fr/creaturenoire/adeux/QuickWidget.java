@@ -18,11 +18,18 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
 import android.util.SparseArray;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import java.time.Instant;
-import java.time.YearMonth;
+import java.time.LocalDate;
+import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -43,6 +50,25 @@ public final class QuickWidget extends AppWidgetProvider {
 
     private static SharedPreferences draft(Context context, int id) {
         return context.getSharedPreferences("widget_" + id, Context.MODE_PRIVATE);
+    }
+
+    private static WidgetDate dateDraft(SharedPreferences p) {
+        LocalDate initial = LocalDate.now();
+        if (p.contains("operation") && !p.contains("dateDay")) {
+            // A queued operation from an older app version already owns its timestamp.
+            initial = Instant.ofEpochMilli(p.getLong("timestamp", System.currentTimeMillis()))
+                    .atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+        WidgetDate fallback = WidgetDate.from(initial);
+        return WidgetDate.restore(p.getString("dateDay", fallback.day),
+                p.getString("dateMonth", fallback.month), p.getString("dateYear", fallback.year),
+                p.getInt("datePart", WidgetDate.AMOUNT), p.getBoolean("dateReplacing", true));
+    }
+
+    private static SharedPreferences.Editor writeDate(SharedPreferences.Editor edit, WidgetDate value) {
+        return edit.putString("dateDay", value.day).putString("dateMonth", value.month)
+                .putString("dateYear", value.year).putInt("datePart", value.part)
+                .putBoolean("dateReplacing", value.replacing);
     }
 
     private static boolean isOurWidget(Context context, int id) {
@@ -112,6 +138,25 @@ public final class QuickWidget extends AppWidgetProvider {
             edit.putString("target", action);
         } else if ("Jason".equals(action) || "Aurore".equals(action)) {
             edit.putString("payer", action);
+        } else if ("date".equals(action)) {
+            WidgetDate selected = dateDraft(p).select(WidgetDate.DAY);
+            writeDate(edit, selected).putString("status", selected.hint());
+        } else if ("amount".equals(action)) {
+            edit.putInt("datePart", WidgetDate.AMOUNT).putBoolean("dateReplacing", true)
+                    .putString("status", "Saisis le montant.");
+        } else if (dateDraft(p).part != WidgetDate.AMOUNT
+                && ("back".equals(action) || action.length() == 1)) {
+            WidgetDate date = dateDraft(p);
+            WidgetDate next = "back".equals(action) ? date.erase() : date.append(action.charAt(0));
+            writeDate(edit, next);
+            if (next.part == WidgetDate.AMOUNT) {
+                try {
+                    next.timestamp(ZoneId.systemDefault());
+                    edit.putString("status", "Date : " + next.display() + ". Saisis le montant.");
+                } catch (DateTimeException invalid) {
+                    edit.putString("status", invalid.getMessage());
+                }
+            } else edit.putString("status", next.hint());
         } else if ("back".equals(action)) {
             edit.putString("amount", WidgetAmount.erase(amount));
         } else if (action.length() == 1) {
@@ -145,10 +190,21 @@ public final class QuickWidget extends AppWidgetProvider {
                         : "Choisis Jason ou Aurore.").apply();
                 return;
             }
-            long now = System.currentTimeMillis();
-            String month = YearMonth.from(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())).toString();
-            boolean stored = p.edit().putString("operation", UUID.randomUUID().toString())
-                    .putString("uid", uid).putLong("timestamp", now).putString("month", month)
+            WidgetDate date = dateDraft(p);
+            final long timestamp;
+            final String month;
+            try {
+                timestamp = date.timestamp(ZoneId.systemDefault());
+                month = date.monthKey();
+            } catch (DateTimeException invalid) {
+                writeDate(p.edit(), date.select(WidgetDate.DAY))
+                        .putString("status", invalid.getMessage()).apply();
+                return;
+            }
+            // Persist the displayed date together with the operation. Retries reuse this snapshot.
+            boolean stored = writeDate(p.edit(), date.select(WidgetDate.AMOUNT))
+                    .putString("operation", UUID.randomUUID().toString())
+                    .putString("uid", uid).putLong("timestamp", timestamp).putString("month", month)
                     .putLong("cents", cents).putString("state", QUEUED).commit();
             if (!stored) {
                 p.edit().putString("state", FAILED).putString("status", "Stockage local indisponible.").apply();
@@ -183,7 +239,9 @@ public final class QuickWidget extends AppWidgetProvider {
 
     private static SharedPreferences.Editor clearSubmission(SharedPreferences p) {
         return p.edit().remove("operation").remove("uid").remove("timestamp").remove("month")
-                .remove("cents").remove("confirmAbandon").putString("state", EDITING);
+                .remove("cents").remove("confirmAbandon")
+                .remove("dateDay").remove("dateMonth").remove("dateYear")
+                .remove("datePart").remove("dateReplacing").putString("state", EDITING);
     }
 
     private static PendingIntent key(Context context, int id, String value) {
@@ -225,13 +283,29 @@ public final class QuickWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widget_account, account);
         String display = (amount.isEmpty() ? "0" : amount) + " €";
         view.setTextViewText(R.id.widget_amount, display);
-        view.setContentDescription(R.id.widget_amount, "Montant : " + display);
+        view.setContentDescription(R.id.widget_amount, "Montant : " + display + ". Toucher pour saisir le montant.");
+        bind(view, R.id.widget_amount, key(context, id, "amount"), editable);
+        WidgetDate date = dateDraft(p);
+        SpannableString dateText = new SpannableString("Date : " + date.display());
+        if (editable && date.part != WidgetDate.AMOUNT) {
+            int offset = 7 + (date.part == WidgetDate.DAY ? 0 : date.part == WidgetDate.MONTH ? 3 : 6);
+            int length = date.part == WidgetDate.YEAR ? 4 : 2;
+            dateText.setSpan(new BackgroundColorSpan(Color.rgb(220, 229, 210)), offset, offset + length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            dateText.setSpan(new ForegroundColorSpan(DARK), offset, offset + length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            dateText.setSpan(new StyleSpan(Typeface.BOLD), offset, offset + length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        view.setTextViewText(R.id.widget_date, dateText);
+        view.setContentDescription(R.id.widget_date, "Date : " + date.display()
+                + (editable ? ". " + date.hint() : ". Saisie en cours, date conservée."));
+        bind(view, R.id.widget_date, key(context, id, "date"), editable);
+        segment(context, view, id, R.id.widget_edit_amount, "amount",
+                date.part == WidgetDate.AMOUNT, editable, "Saisir le montant");
         segment(context, view, id, R.id.widget_bill, "facture", "facture".equals(target), editable, "Facture maison");
         segment(context, view, id, R.id.widget_budget, "budget", "budget".equals(target), editable, "Budget du mois");
         segment(context, view, id, R.id.widget_jason, "Jason", "Jason".equals(payer), editable, "Payé par Jason");
         segment(context, view, id, R.id.widget_aurore, "Aurore", "Aurore".equals(payer), editable, "Payé par Aurore");
         for (int i = 0; i < DIGIT_IDS.length; i++) bind(view, DIGIT_IDS[i], key(context, id, Integer.toString(i)), editable);
-        bind(view, R.id.widget_decimal, key(context, id, ","), editable);
+        bind(view, R.id.widget_decimal, key(context, id, ","), editable && date.part == WidgetDate.AMOUNT);
         bind(view, R.id.widget_backspace, key(context, id, "back"), editable);
         String button = queued ? "En attente…" : needsAccount ? "Connecter le compte" : failed ? "Réessayer" : "Enregistrer";
         view.setTextViewText(R.id.widget_save, button);
@@ -239,7 +313,9 @@ public final class QuickWidget extends AppWidgetProvider {
         view.setTextViewText(R.id.widget_abandon, p.getBoolean("confirmAbandon", false) ? "Confirmer l’abandon" : "Nouvelle saisie");
         view.setViewVisibility(R.id.widget_abandon, failed ? View.VISIBLE : View.GONE);
         bind(view, R.id.widget_abandon, key(context, id, "abandon"), failed);
-        view.setTextViewText(R.id.widget_status, p.getString("status", context.getString(R.string.widget_initial_status)));
+        String defaultStatus = date.part == WidgetDate.AMOUNT
+                ? context.getString(R.string.widget_initial_status) : date.hint();
+        view.setTextViewText(R.id.widget_status, p.getString("status", defaultStatus));
         view.setTextColor(R.id.widget_status, failed ? ALERT : LIGHT);
         AppWidgetManager.getInstance(context).updateAppWidget(id, view);
     }

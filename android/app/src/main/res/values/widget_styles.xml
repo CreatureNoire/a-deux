@@ -11,6 +11,9 @@
     <string name="widget_backspace">Effacer le dernier chiffre</string>
     <string name="widget_clear">Nouvelle saisie</string>
     <string name="widget_initial_status">Choisis le payeur et saisis le montant.</string>
+    <string name="widget_date">Date : jj/mm/aaaa</string>
+    <string name="widget_date_hint">Toucher pour saisir le jour, le mois puis l’année.</string>
+    <string name="widget_amount">Montant</string>
 
     <style name="WidgetRow">
         <item name="android:layout_width">match_parent</item>

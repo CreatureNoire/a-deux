@@ -68,27 +68,20 @@
     }`;
 
   function elvenMesh() {
-    // Cross-section from the back face around the outside rim and into the central hole.
-    const profile = [[.845,-.085],[.98,-.085],[1,-.04],[1,.04],[.98,.085],[.845,.085],[.825,.04],[.825,-.04]];
-    const segments = 192;
-    const vertices = [];
-    for (let edge=0; edge<profile.length; edge++) {
-      const a = profile[edge], b = profile[(edge+1)%profile.length];
-      const length = Math.hypot(b[1]-a[1],b[0]-a[0]);
-      const radial = (b[1]-a[1])/length, axial = (a[0]-b[0])/length;
-      function point(section,angle) {
-        const x=Math.cos(angle), y=Math.sin(angle);
-        const radius=section[0]+.006*Math.sin(angle*12);
-        vertices.push(radius*x, radius*y, section[1], radial*x, radial*y, axial);
-      }
-      for (let i=0; i<segments; i++) {
-        const from=tau*i/segments, to=tau*(i+1)/segments;
-        point(a,from); point(a,to); point(b,to);
-        point(a,from); point(b,to); point(b,from);
-      }
-    }
-    return new Float32Array(vertices);
-  }
+ const segments=256,cornerSteps=6,bevel=.022;
+ const inner=.825,outer=1,halfDepth=.085;
+ const centers=[[outer-bevel,halfDepth-bevel],[inner+bevel,halfDepth-bevel],[inner+bevel,-halfDepth+bevel],[outer-bevel,-halfDepth+bevel]];
+ const profile=[];
+ for(let quarter=0;quarter<4;quarter++)for(let step=0;step<=cornerSteps;step++){
+  const angle=(quarter+step/cornerSteps)*Math.PI/2,nr=Math.cos(angle),nz=Math.sin(angle);
+  profile.push([centers[quarter][0]+bevel*nr,centers[quarter][1]+bevel*nz,nr,nz]);
+ }
+ const circle=Array.from({length:segments+1},(_,i)=>[Math.cos(tau*i/segments),Math.sin(tau*i/segments)]);
+ const vertices=new Float32Array(profile.length*segments*36);let offset=0;
+ function point(section,index){const [x,y]=circle[index];vertices[offset++]=section[0]*x;vertices[offset++]=section[0]*y;vertices[offset++]=section[1];vertices[offset++]=section[2]*x;vertices[offset++]=section[2]*y;vertices[offset++]=section[3];}
+ for(let edge=0;edge<profile.length;edge++){const a=profile[edge],b=profile[(edge+1)%profile.length];for(let i=0;i<segments;i++){point(a,i);point(a,i+1);point(b,i+1);point(a,i);point(b,i+1);point(b,i);}}
+ return vertices;
+}
 
   function elvenStamp(gl,variant) {
     const size = 1024, mid = size/2;

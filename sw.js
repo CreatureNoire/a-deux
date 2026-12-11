@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '3-elven';
+const revision = '4-widget-date';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;

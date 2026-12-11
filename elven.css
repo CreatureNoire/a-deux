@@ -88,3 +88,57 @@ body { color:var(--forest); background-color:var(--parchment); background-image:
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
 @media (max-width:38rem) { #app-content .app-header { margin-inline:calc(-1 * max(1rem,env(safe-area-inset-left))) calc(-1 * max(1rem,env(safe-area-inset-right))); padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right)); } }
 .bill-icon { background:#eee2bf; color:#89702f; }
+
+body {background:radial-gradient(ellipse at 50% 40%,#34524766 0%,transparent 52%),radial-gradient(ellipse at 50% 0%,#274a3d 0%,#102820 50%,#081c17 100%);background-attachment:fixed;}
+#app-content .app-header {background:transparent;border-radius:0;border-bottom-color:#b9975266;}
+#app-content .section-intro h2 {color:#f0dfb0;}
+#app-content .section-intro p {color:#c3ccb7;}
+#app-content .tabs {border-color:#b9975255;}
+#app-content .tab {background:transparent;color:#c3ccb7;border-color:transparent;}
+#app-content .tab.active {background:#b997521c;color:#f0dfb0;border-bottom-color:#b99752;}
+#app-content .card {box-shadow:0 12px 30px #020e0b30;}
+#app-content :is(.table-wrap,.house-panel,.bilan) {background:#fcf9ef;}
+@media(max-width:700px){#app-content .tabs{background:#102820;}#app-content .tab.active{background:#d6d6ad;color:#22412f;}}
+#app-content .card.jason {background:linear-gradient(145deg,#244a38,#15392d);border-color:#657d57;color:#f5edda;}
+#app-content .card.jason :is(h2,label,.pourcentage-label,.remb-label) {color:#f5edda;}
+#app-content .card.jason :is(input:not([type=checkbox]),textarea) {background:#f5f3e7;border-color:#95a384;color:#183c31;}
+#app-content .card.jason > button {background:#dce5d2;border-color:#b9c9aa;color:#204632;}
+#app-content .card.aurore {background:linear-gradient(145deg,#e9dcb5,#d6bd80);border-color:#aa8844;color:#493b20;}
+#app-content .card.aurore :is(h2,label,.pourcentage-label,.remb-label) {color:#493b20;}
+#app-content .card.aurore :is(input:not([type=checkbox]),textarea) {background:#fffaed;border-color:#b7a16d;color:#493b20;}
+#app-content .card.aurore > button {background:#6e5526;border-color:#6e5526;color:#fff4d9;}
+#app-content #session-note:not(.is-error){color:#c3ccb7;}
+/* Combined forest background with Jason green and Aurore gold. */
+body { color:#f5edda; }
+#app-content :is(.budget-header,.loans-header) h2,
+#app-content #budget-month-title { color:#f0dfb0; }
+#app-content :is(.budget-intro,.loans-header>p,.loans-separate-note,#budget-status,.standalone-total) { color:#c3ccb7; }
+#app-content .budget-month-picker .budget-link-button,
+#app-content .widget-shortcut-help a { color:#ead299; }
+#app-content .standalone-total { border-color:#b9975266; }
+#app-content .standalone-total strong { color:#f5edda; }
+#app-content #session-note.is-error,
+#app-content #budget-status.is-error { color:#ffc4ac; }
+.signature,.welcome-title h1 { color:#f5edda; }
+.welcome-title h1 em { color:#e4cc94; }
+.welcome-title .welcome-eyebrow { color:#d5bb78; }
+.welcome-family,.welcome-title p,.local-login-note,.signin-divider,
+.signin-field label { color:#cbd4bf; }
+.signin-divider::before,.signin-divider::after { border-color:#8f9c7766; }
+#login-box .widget-guide-link,.welcome-tools .install-app { color:#ead299; }
+.signin-local { color:#f3edda; border-color:#9caa8e; }
+.signin-local:hover { color:#183c31; background:#e4e9d8; }
+.signin-primary { color:#173b2c; background:#d6bd80; border-color:#d6bd80; }
+.signin-primary:hover { background:#e7d4a0; }
+#login-error:not(:empty) { color:#ffc4ac; }
+.help-heading h1,.help-after { color:#f5edda; }
+.help-intro { color:#c3ccb7; }
+.help-back { color:#ead299; }
+.help-steps li { color:#183c31; }
+#quick-dialog,#install-dialog { color:#183c31; background:#f9f5e8; }
+@media(hover:hover) {
+ #app-content .tabs .tab:not(:disabled):hover { background:#345742; color:#fff4d8; }
+ #app-content .tabs .tab.active:not(:disabled):hover { background:#496044; color:#fff4d8; }
+}
+.welcome :focus-visible,#app-content .tabs :focus-visible { outline-color:#e4cc94; }
+body { background-color:#081c17; }

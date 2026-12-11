@@ -26,4 +26,8 @@ Le site est statique : lancer `python -m http.server 8000` à la racine, puis ou
 
 Validation de cette version : compilation Android API 35, signature APK vérifiée, 16 tests de saisie des montants et essais navigateur mobile (animation, accessibilité, saisie locale, rechargement et hors ligne). Aucun compte réel ni donnée Firebase de production n’a été utilisé pour les essais. L’installation et la saisie connectée restent à confirmer sur téléphone réel.
 
-Version Android 1.1.0 : thème elfique, même identifiant et même certificat de signature que la version précédente. Une installation par-dessus conserve la connexion et les brouillons locaux.
+Version Android 1.1.1 : thème elfique, même identifiant et même certificat de signature que la version précédente. Une installation par-dessus conserve la connexion et les brouillons locaux.
+
+L’interface partage maintenant le fond forêt de l’ouverture, avec les panneaux Jason vert profond et Aurore or discret. Les anneaux ont un contour circulaire et des bords arrondis lissés.
+
+Le widget propose la date du jour au format jj/mm/aaaa. Toucher la date sélectionne le jour ; le clavier passe au mois après deux chiffres, puis à l’année et revient au montant après quatre chiffres. Les dates impossibles sont refusées. La date choisie détermine aussi le mois du budget et reste conservée lors d’un nouvel essai d’envoi.
