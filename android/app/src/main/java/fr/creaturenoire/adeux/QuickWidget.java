@@ -63,10 +63,16 @@ public final class QuickWidget extends AppWidgetProvider {
         return draft(context, id).getString("reason", "");
     }
 
-    static boolean saveReason(Context context, int id, String reason) {
+    static String draftComment(Context context, int id) {
+        return draft(context, id).getString("comment", "");
+    }
+
+    static boolean saveReason(Context context, int id, String reason, String comment) {
         // The widget may have been submitted or removed while its dialog was open.
         if (!canEditReason(context, id)) return false;
-        if (!draft(context, id).edit().putString("reason", WidgetReason.clean(reason)).commit()) return false;
+        String label = WidgetReason.required(reason);
+        String note = WidgetReason.comment(comment);
+        if (!draft(context, id).edit().putString("reason", label).putString("comment", note).commit()) return false;
         render(context, id);
         return true;
     }
@@ -221,8 +227,10 @@ public final class QuickWidget extends AppWidgetProvider {
                 return;
             }
             final String label;
+            final String comment;
             try {
-                label = WidgetReason.label(p.getString("reason", ""), p.getString("target", "facture"));
+                label = WidgetReason.required(p.getString("reason", ""));
+                comment = WidgetReason.comment(p.getString("comment", ""));
             } catch (IllegalArgumentException invalid) {
                 p.edit().putString("status", invalid.getMessage()).apply();
                 return;
@@ -231,7 +239,8 @@ public final class QuickWidget extends AppWidgetProvider {
             boolean stored = writeDate(p.edit(), date.select(WidgetDate.AMOUNT))
                     .putString("operation", UUID.randomUUID().toString())
                     .putString("uid", uid).putLong("timestamp", timestamp).putString("month", month)
-                    .putLong("cents", cents).putString("operationLabel", label).putString("state", QUEUED).commit();
+                    .putLong("cents", cents).putString("operationLabel", label)
+                    .putString("operationComment", comment).putString("state", QUEUED).commit();
             if (!stored) {
                 p.edit().putString("state", FAILED).putString("status", "Stockage local indisponible.").apply();
                 return;
@@ -287,6 +296,7 @@ public final class QuickWidget extends AppWidgetProvider {
     private static SharedPreferences.Editor clearSubmission(SharedPreferences p) {
         return p.edit().remove("operation").remove("uid").remove("timestamp").remove("month")
                 .remove("cents").remove("confirmAbandon").remove("reason").remove("operationLabel")
+                .remove("comment").remove("operationComment")
                 .remove("dateDay").remove("dateMonth").remove("dateYear")
                 .remove("datePart").remove("dateReplacing").putString("state", EDITING);
     }
@@ -300,11 +310,11 @@ public final class QuickWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent reasonIntent(Context context, int id) {
+    private static PendingIntent reasonIntent(Context context, int id, boolean editComment) {
         Uri identity = new Uri.Builder().scheme("adeux-widget").authority("motif")
-                .appendPath(Integer.toString(id)).build();
+                .appendPath(Integer.toString(id)).appendPath(editComment ? "commentaire" : "motif").build();
         Intent intent = new Intent(context, WidgetReasonActivity.class).setData(identity)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra("editComment", editComment).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -345,10 +355,16 @@ public final class QuickWidget extends AppWidgetProvider {
         String reason = p.contains("operation")
                 ? WidgetReason.submitted(p.getString("operationLabel", null), target)
                 : p.getString("reason", "");
-        view.setTextViewText(R.id.widget_reason, reason.isEmpty() ? "Motif (facultatif)…" : "Motif : " + reason);
-        view.setContentDescription(R.id.widget_reason, (reason.isEmpty() ? "Motif facultatif, non renseigné" : "Motif : " + reason)
+        String comment = p.contains("operation")
+                ? WidgetReason.submittedComment(p.getString("operationComment", null)) : p.getString("comment", "");
+        view.setTextViewText(R.id.widget_reason, reason.isEmpty() ? "Motif obligatoire…" : "Motif : " + reason);
+        view.setContentDescription(R.id.widget_reason, (reason.isEmpty() ? "Motif obligatoire, non renseigné" : "Motif : " + reason)
                 + (editable ? ". Toucher pour modifier." : ". Saisie en cours, motif conservé."));
-        bind(view, R.id.widget_reason, reasonIntent(context, id), editable && !p.contains("operation"));
+        bind(view, R.id.widget_reason, reasonIntent(context, id, false), editable && !p.contains("operation"));
+        view.setTextViewText(R.id.widget_comment, comment.isEmpty() ? "Commentaire (facultatif)…" : "Commentaire : " + comment);
+        view.setContentDescription(R.id.widget_comment, (comment.isEmpty() ? "Commentaire facultatif, non renseigné" : "Commentaire : " + comment)
+                + (editable ? ". Toucher pour modifier." : ". Saisie en cours, commentaire conservé."));
+        bind(view, R.id.widget_comment, reasonIntent(context, id, true), editable && !p.contains("operation"));
         WidgetDate date = dateDraft(p);
         SpannableString dateText = new SpannableString("Date : " + date.display());
         if (editable && date.part != WidgetDate.AMOUNT) {
@@ -403,13 +419,14 @@ public final class QuickWidget extends AppWidgetProvider {
             String uid = p.getString("uid", "");
             // Old pending operations predate custom labels; retain their original fallback.
             String label = WidgetReason.submitted(p.getString("operationLabel", null), target);
+            String comment = WidgetReason.submittedComment(p.getString("operationComment", null));
             activeJobs.put(id, params);
             p.edit().putString("status", "Envoi en cours…").apply();
             render(this, id);
             executor.execute(() -> {
                 String error = null;
                 try {
-                    new AccountsStore(this).save(uid, operation, target, payer, cents, label, timestamp, month);
+                    new AccountsStore(this).save(uid, operation, target, payer, cents, label, comment, timestamp, month);
                 } catch (Exception e) {
                     error = e.getMessage() == null ? "Échec de l’envoi. Vérifie ta connexion." : e.getMessage();
                 }

@@ -15,9 +15,12 @@
     <string name="widget_date_hint">Toucher pour saisir le jour, le mois puis l’année.</string>
     <string name="widget_amount">Montant</string>
 
-    <string name="widget_reason">Motif (facultatif)…</string>
-    <string name="widget_reason_hint">Toucher pour ajouter le motif de cette dépense.</string>
+    <string name="widget_reason">Motif obligatoire…</string>
+    <string name="widget_reason_hint">Motif obligatoire. Toucher pour le renseigner.</string>
     <item name="widget_reason_input" type="id" />
+    <item name="widget_comment_input" type="id" />
+    <string name="widget_comment">Commentaire (facultatif)…</string>
+    <string name="widget_comment_hint">Toucher pour ajouter un commentaire facultatif.</string>
 
     <style name="WidgetReasonDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:colorAccent">#183C31</item>

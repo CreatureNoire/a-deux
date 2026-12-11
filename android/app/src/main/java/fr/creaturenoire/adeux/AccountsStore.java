@@ -37,7 +37,7 @@ public final class AccountsStore {
      * Une reprise ne doit jamais recréer une dépense modifiée ou supprimée depuis le site.
      */
     public void save(String expectedUid, String operationId, String target, String payer, long cents,
-                     String label, long timestampMillis, String month) throws IOException {
+                     String label, String comment, long timestampMillis, String month) throws IOException {
         boolean invoice = "facture".equals(target);
         if (!invoice && !"budget".equals(target)) throw new IOException("Sélectionne Facture ou Budget.");
         if (!"Jason".equals(payer) && !"Aurore".equals(payer)) throw new IOException("Choisis la personne qui a payé.");
@@ -48,6 +48,12 @@ public final class AccountsStore {
         String text = label == null ? "" : label.trim();
         if (text.isEmpty()) text = invoice ? "Facture maison" : "Dépense du budget";
         if (text.length() > 80) throw new IOException("Le libellé doit tenir en 80 caractères.");
+        final String note;
+        try {
+            note = WidgetReason.comment(comment);
+        } catch (IllegalArgumentException invalid) {
+            throw new IOException(invalid.getMessage(), invalid);
+        }
 
         String id = "b_" + operationId;
         String primary = (invoice ? "factures/" : "depenses/") + id;
@@ -58,6 +64,7 @@ public final class AccountsStore {
         try {
             JSONObject record = new JSONObject().put("description", text).put("payeur", payer)
                     .put("montant", cents / 100.0).put("date", timestampMillis).put("paye", false);
+            if (!note.isEmpty()) record.put("commentaire", note);
             if (invoice) {
                 request = record.put("remboursement", false);
             } else {
@@ -72,8 +79,8 @@ public final class AccountsStore {
         } catch (JSONException e) {
             throw new IOException("La saisie du widget est invalide.", e);
         }
-        String fingerprint = digest(new JSONArray().put(target).put(payer).put(cents).put(text)
-                .put(timestampMillis).put(month).toString());
+        String fingerprint = digest(new JSONArray(WidgetReason.identityFields(
+                target, payer, cents, text, timestampMillis, month, note)).toString());
         String key = expectedUid + ":" + operationId;
 
         synchronized (WRITE_LOCK) {

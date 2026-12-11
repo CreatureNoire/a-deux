@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '5-widget-firebase';
+const revision = '6-widget-details-install';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;

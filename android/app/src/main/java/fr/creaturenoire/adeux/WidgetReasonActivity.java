@@ -28,6 +28,7 @@ public final class WidgetReasonActivity extends Activity {
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
     private int widgetId;
     private EditText reason;
+    private EditText comment;
     private TextView error;
 
     @Override protected void onCreate(Bundle saved) {
@@ -38,7 +39,7 @@ public final class WidgetReasonActivity extends Activity {
             finish();
             return;
         }
-        setTitle("Motif de la dépense");
+        setTitle("Motif et commentaire");
         setFinishOnTouchOutside(true);
         getWindow().setBackgroundDrawable(surface(PAPER, GOLD, 22));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -50,10 +51,10 @@ public final class WidgetReasonActivity extends Activity {
         page.setPadding(dp(22), dp(23), dp(22), dp(16));
         scroll.addView(page);
 
-        TextView title = text("Motif de la dépense", 25, INK);
+        TextView title = text("Motif et commentaire", 25, INK);
         title.setTypeface(Typeface.create("serif", Typeface.BOLD));
         page.addView(title);
-        TextView hint = text("Facultatif · 80 caractères maximum", 14, MUTED);
+        TextView hint = text("Motif obligatoire · 80 caractères maximum", 14, MUTED);
         LinearLayout.LayoutParams hintSpace = new LinearLayout.LayoutParams(MATCH, WRAP);
         hintSpace.topMargin = dp(7);
         page.addView(hint, hintSpace);
@@ -65,10 +66,10 @@ public final class WidgetReasonActivity extends Activity {
         reason.setHintTextColor(MUTED);
         reason.setTextSize(18);
         reason.setHint("Ex. Courses, électricité…");
-        reason.setContentDescription("Motif de la dépense, facultatif");
+        reason.setContentDescription("Motif de la dépense, obligatoire");
         reason.setSingleLine(true);
         reason.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        reason.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        reason.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         reason.setFilters(new InputFilter[] { new InputFilter.LengthFilter(WidgetReason.MAX_LENGTH) });
         reason.setPadding(dp(12), dp(12), dp(12), dp(12));
         reason.setBackground(surface(0xfffffaf0, GOLD, 12));
@@ -82,6 +83,47 @@ public final class WidgetReasonActivity extends Activity {
         LinearLayout.LayoutParams inputSpace = new LinearLayout.LayoutParams(MATCH, WRAP);
         inputSpace.topMargin = dp(18);
         page.addView(reason, inputSpace);
+
+        TextView commentLabel = text("Commentaire facultatif", 16, INK);
+        LinearLayout.LayoutParams labelSpace = new LinearLayout.LayoutParams(MATCH, WRAP);
+        labelSpace.topMargin = dp(18);
+        page.addView(commentLabel, labelSpace);
+        TextView commentHint = text("Une précision à garder · 2 000 caractères maximum", 13, MUTED);
+        page.addView(commentHint);
+        comment = new EditText(this);
+        comment.setId(R.id.widget_comment_input);
+        comment.setSaveEnabled(false);
+        comment.setTextColor(INK);
+        comment.setHintTextColor(MUTED);
+        comment.setTextSize(16);
+        comment.setHint("Ex. Une partie sera remboursée…");
+        comment.setContentDescription("Commentaire facultatif");
+        comment.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        comment.setMinLines(2);
+        comment.setMaxLines(4);
+        comment.setGravity(Gravity.TOP | Gravity.START);
+        comment.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        comment.setFilters(new InputFilter[] { new InputFilter.LengthFilter(WidgetReason.COMMENT_MAX_LENGTH) });
+        comment.setPadding(dp(12), dp(12), dp(12), dp(12));
+        comment.setBackground(surface(0xfffffaf0, GOLD, 12));
+        String note = saved == null ? QuickWidget.draftComment(this, widgetId) : saved.getString("comment", "");
+        comment.setText(note);
+        int noteStart = saved == null ? note.length() : saved.getInt("commentStart", note.length());
+        int noteEnd = saved == null ? note.length() : saved.getInt("commentEnd", note.length());
+        noteStart = Math.max(0, Math.min(noteStart, comment.length()));
+        noteEnd = Math.max(noteStart, Math.min(noteEnd, comment.length()));
+        comment.setSelection(noteStart, noteEnd);
+        LinearLayout.LayoutParams commentSpace = new LinearLayout.LayoutParams(MATCH, WRAP);
+        commentSpace.topMargin = dp(8);
+        page.addView(comment, commentSpace);
+        comment.setOnEditorActionListener((view, action, event) -> {
+            if (action == EditorInfo.IME_ACTION_DONE) {
+                saveReason();
+                return true;
+            }
+            return false;
+        });
 
         error = text("", 14, 0xff983d32);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -105,15 +147,19 @@ public final class WidgetReasonActivity extends Activity {
         reason.setOnEditorActionListener((view, action, event) -> {
             boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                     && event.getAction() == KeyEvent.ACTION_DOWN;
-            if (action == EditorInfo.IME_ACTION_DONE || enter) {
-                saveReason();
+            if (action == EditorInfo.IME_ACTION_NEXT || enter) {
+                comment.requestFocus();
                 return true;
             }
             return false;
         });
         setContentView(scroll);
         getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(28), dp(480)), WRAP);
-        reason.requestFocus();
+        boolean focusComment = saved == null
+                ? getIntent().getBooleanExtra("editComment", false) && !WidgetReason.clean(value).isEmpty()
+                : saved.getBoolean("focusComment", false);
+        if (focusComment) comment.requestFocus();
+        else reason.requestFocus();
     }
 
     @Override protected void onSaveInstanceState(Bundle saved) {
@@ -121,6 +167,12 @@ public final class WidgetReasonActivity extends Activity {
             saved.putString("reason", reason.getText().toString());
             saved.putInt("selectionStart", reason.getSelectionStart());
             saved.putInt("selectionEnd", reason.getSelectionEnd());
+        }
+        if (comment != null) {
+            saved.putString("comment", comment.getText().toString());
+            saved.putInt("commentStart", comment.getSelectionStart());
+            saved.putInt("commentEnd", comment.getSelectionEnd());
+            saved.putBoolean("focusComment", comment.hasFocus());
         }
         super.onSaveInstanceState(saved);
     }
@@ -132,13 +184,18 @@ public final class WidgetReasonActivity extends Activity {
             return;
         }
         try {
-            if (QuickWidget.saveReason(this, widgetId, reason.getText().toString())) {
+            WidgetReason.required(reason.getText().toString());
+            if (QuickWidget.saveReason(this, widgetId, reason.getText().toString(), comment.getText().toString())) {
                 finish();
             } else {
-                error.setText("Le téléphone ne peut pas conserver le motif. Réessaie.");
+                error.setText("Le téléphone ne peut pas conserver la saisie. Réessaie.");
             }
         } catch (IllegalArgumentException invalid) {
             error.setText(invalid.getMessage());
+            if (WidgetReason.clean(reason.getText().toString()).isEmpty()) {
+                reason.setError(invalid.getMessage());
+                reason.requestFocus();
+            }
         }
     }
 

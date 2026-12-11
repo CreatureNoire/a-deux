@@ -4,15 +4,33 @@
   let pendingShortcut = ['facture', 'budget'].includes(request) ? request : '';
 
   let installPrompt;
+  let installBusy = false;
+  let installConfirmed = false;
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const appDisplayMode = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)');
+  const installedApp = () => installConfirmed || appDisplayMode.matches || Boolean(navigator.standalone);
   function updateInstallButtons() {
-    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     document.querySelectorAll('[data-install]').forEach(button => {
-      button.hidden = installed || (!installPrompt && !isAppleMobile && !isAndroid);
+      // Keep installation help reachable even when the icon was removed or no prompt is available.
+      button.hidden = false;
+      button.disabled = installBusy;
+      button.textContent = button.closest('.app-resources') || installedApp()
+        ? 'Application sur l’écran d’accueil' : 'Installer l’application';
     });
   }
+  function showInstallHelp() {
+    const dialog = document.getElementById('install-dialog');
+    if (!dialog) return;
+    const installed = installedApp();
+    dialog.querySelector('[data-install-installed]').hidden = !installed;
+    dialog.querySelector('[data-install-android]').hidden = installed || !isAndroid;
+    dialog.querySelector('[data-install-ios]').hidden = installed || !isAppleMobile;
+    dialog.querySelector('[data-install-desktop]').hidden = installed || isAndroid || isAppleMobile;
+    if (!dialog.open) dialog.showModal();
+  }
+  appDisplayMode.addEventListener?.('change', updateInstallButtons);
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     installPrompt = event;
@@ -20,19 +38,25 @@
   });
   window.addEventListener('appinstalled', () => {
     installPrompt = null;
-    document.querySelectorAll('[data-install]').forEach(button => { button.hidden = true; });
+    installConfirmed = true;
+    updateInstallButtons();
   });
   async function installApp() {
-    if (installPrompt) {
-      const current = installPrompt;
-      installPrompt = null;
-      try { await current.prompt(); }
-      finally { updateInstallButtons(); }
-    } else if (isAppleMobile || isAndroid) {
-      const dialog = document.getElementById('install-dialog');
-      dialog.querySelector('[data-install-ios]').hidden = !isAppleMobile;
-      dialog.querySelector('[data-install-android]').hidden = !isAndroid;
-      dialog.showModal();
+    if (installBusy) return;
+    if (!installPrompt || installedApp()) { showInstallHelp(); return; }
+    const current = installPrompt;
+    installPrompt = null;
+    installBusy = true;
+    updateInstallButtons();
+    try {
+      await current.prompt();
+      const choice = await current.userChoice;
+      if (choice?.outcome === 'accepted') installConfirmed = true;
+    } catch (_) {
+      showInstallHelp();
+    } finally {
+      installBusy = false;
+      updateInstallButtons();
     }
   }
 

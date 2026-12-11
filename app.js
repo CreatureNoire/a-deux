@@ -1188,17 +1188,18 @@ const BudgetModel = (() => {
     if (quickSaving) return;
     quickStatus.classList.remove('is-error');
     const target = $b('quick-target').value;
-    const label = $b('quick-label').value.trim() || (target === 'facture' ? 'Facture maison' : 'Dépense du budget');
+    const label = $b('quick-label').value.trim();
+    const comment = $b('quick-comment').value.trim();
     const payer = $b('quick-payer').value;
     const date = $b('quick-date').value;
     const rawAmount = $b('quick-amount').value.trim().replace(',', '.');
     const cents = Math.round(Number(rawAmount) * 100);
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && tsToDateISO(dateISOtoTimestamp(date)) === date;
     if (!['facture', 'budget'].includes(target) || !['Jason', 'Aurore'].includes(payer) ||
-        !validDate || label.length > 80 || !/^\d+(?:\.\d{1,2})?$/.test(rawAmount) ||
+        !validDate || !label || label.length > 80 || comment.length > 2000 || !/^\d+(?:\.\d{1,2})?$/.test(rawAmount) ||
         !Number.isSafeInteger(cents) || cents <= 0 || cents > 10000000000) {
       quickStatus.classList.add('is-error');
-      quickStatus.textContent = 'Vérifie le libellé, le montant positif, la date et la personne qui a payé.';
+      quickStatus.textContent = 'Renseigne le motif, un montant positif, une date valide et la personne qui a payé.';
       return;
     }
     if (!auth.currentUser || (target === 'facture' ? !houseInvoicesLoaded : !budgetLoaded || !depensesLoaded)) {
@@ -1210,7 +1211,7 @@ const BudgetModel = (() => {
     quickSaving = true;
     submit.disabled = true;
     quickStatus.textContent = 'Enregistrement en cours…';
-    const record = { description: label, payeur: payer, montant: cents / 100, date: dateISOtoTimestamp(date), paye: false };
+    const record = { description: label, commentaire: comment || null, payeur: payer, montant: cents / 100, date: dateISOtoTimestamp(date), paye: false };
     try {
       if (target === 'facture') {
         await push(facturesRef, { ...record, remboursement: false });
@@ -1228,6 +1229,7 @@ const BudgetModel = (() => {
       if (!isCurrent()) return;
       $b('quick-amount').value = '';
       $b('quick-label').value = '';
+      $b('quick-comment').value = '';
       quickStatus.textContent = target === 'facture' ? 'Facture maison enregistrée.' : 'Dépense enregistrée dans le budget de ' + monthName(date.slice(0, 7)) + '.';
     } catch (error) {
       if (!isCurrent()) return;
