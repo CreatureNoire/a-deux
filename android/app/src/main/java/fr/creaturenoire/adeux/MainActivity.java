@@ -28,6 +28,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -89,7 +90,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.addView(new BrandMark(this), new LinearLayout.LayoutParams(dp(42), dp(35)));
+        brand.addView(new BrandMark(this), new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView wordmark = text("A-deux", 30, INK, true);
         wordmark.setTypeface(Typeface.create("serif", Typeface.BOLD));
         wordmark.setLetterSpacing(0.015f);
@@ -384,41 +385,13 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static final class BrandMark extends View {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-
+    private static final class BrandMark extends ImageView {
         BrandMark(Context context) {
             super(context);
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeCap(Paint.Cap.ROUND);
+            setImageResource(R.drawable.ic_adeux);
+            setScaleType(ScaleType.FIT_CENTER);
+            // The adjacent A-deux title already announces the brand.
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        private void drawRing(Canvas canvas, int color, float centerX, float centerY, float rotation) {
-            canvas.save();
-            canvas.rotate(rotation, centerX, centerY);
-            ring.setColor(color);
-            ring.setStrokeWidth(1.7f);
-            canvas.drawOval(centerX - 8.5f, centerY - 12, centerX + 8.5f, centerY + 12, ring);
-            ring.setStrokeWidth(0.65f);
-            canvas.drawOval(centerX - 6.7f, centerY - 10.1f, centerX + 6.7f, centerY + 10.1f, ring);
-            Path leaf = new Path();
-            leaf.moveTo(centerX, centerY - 14);
-            leaf.cubicTo(centerX - 4, centerY - 11, centerX - 3.5f, centerY - 8, centerX, centerY - 6);
-            leaf.cubicTo(centerX + 3.5f, centerY - 8, centerX + 4, centerY - 11, centerX, centerY - 14);
-            ring.setStrokeWidth(0.85f);
-            canvas.drawPath(leaf, ring);
-            canvas.drawLine(centerX, centerY - 14, centerX, centerY - 6, ring);
-            canvas.restore();
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            canvas.save();
-            canvas.scale(getWidth() / 42f, getHeight() / 35f);
-            drawRing(canvas, GOLD, 15, 19, 26);
-            drawRing(canvas, FOREST, 26, 17, -23);
-            canvas.restore();
         }
     }
 }

@@ -14,7 +14,7 @@ Le mot de passe n’est pas conservé. La session du widget est chiffrée avec A
 
 ## Application web
 
-Sur Android, ouvrir le site dans Chrome, puis **Options → Application sur l’écran d’accueil**. Le bouton propose l’installation ou les indications pour remettre l’icône sur l’accueil. Le lien du widget est réservé aux options. L’installation web et le widget Android sont complémentaires.
+Sur Android, ouvrir le site dans Chrome, puis **Options → Application sur l’écran d’accueil**. Le bouton ouvre la demande d’installation quand le navigateur la propose, sinon les étapes à suivre et un accès direct à Chrome sur Android. Le mode plein écran et l’acceptation d’une demande ne sont pas interprétés comme une installation terminée. Le lien du widget est réservé aux options. L’installation web et le widget Android sont complémentaires.
 
 **Ouvrir en local** enregistre les saisies sur l’appareil. La connexion par e-mail utilise le même projet Firebase et les mêmes données que l’index historique. Une modification faite en mode connecté est visible dans les deux applications. Aucune nouvelle règle Firebase n’est déployée par ce dépôt.
 
@@ -26,10 +26,12 @@ Le site est statique : lancer `python -m http.server 8000` à la racine, puis ou
 
 Validation : compilation Android API 35, signature APK vérifiée, tests des montants, dates, motifs, commentaires et compatibilité des reprises ; essais navigateur mobile de saisie, rechargement, hors ligne et installation. Aucun compte réel ni donnée Firebase de production n’a été utilisé pour les essais. L’installation et la saisie connectée restent à confirmer sur téléphone réel.
 
-La version Android 1.1.3 conserve l’identifiant et le certificat de signature existants. Une installation par-dessus conserve la connexion et les brouillons locaux. Les anciennes demandes en attente gardent leurs valeurs initiales ; les nouvelles exigent un motif et peuvent inclure un commentaire. La date, le motif et le commentaire sont figés avec la demande pour les reprises.
+La version Android 1.1.4 conserve l’identifiant et le certificat de signature existants. Une installation par-dessus conserve la connexion et les brouillons locaux. Les anciennes demandes en attente gardent leurs valeurs initiales ; les nouvelles exigent un motif et peuvent inclure un commentaire. La date, le motif et le commentaire sont figés avec la demande pour les reprises.
 
 L’interface partage le fond forêt de l’ouverture, avec les panneaux Jason vert profond et Aurore or discret. Les anneaux ont un contour circulaire et des bords arrondis lissés.
 
 Le widget propose la date du jour au format jj/mm/aaaa. Toucher la date sélectionne le jour ; le clavier passe au mois après deux chiffres, puis à l’année et revient au montant après quatre chiffres. Les dates impossibles sont refusées. La date choisie détermine aussi le mois du budget.
 
 Les factures utilisent une écriture conditionnelle sans print=silent, combinaison refusée par Firebase. Les envois Android utilisent l’exécution accélérée avec repli persistant ; ouvrir le compagnon reprend les demandes en attente pour le compte connecté.
+
+Les icônes du site, de l’application installée et du compagnon reprennent les mêmes deux anneaux circulaires, sur fond forêt avec or et sauge. Les icônes du manifeste ont de nouvelles URL pour renouveler les anciennes images ; l’identité de l’application reste inchangée.

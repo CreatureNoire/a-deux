@@ -10,7 +10,7 @@
   <meta name="description" content="Les comptes de Jason et Aurore : budget mensuel, factures maison, dépenses et prêts.">
   <title>A-deux — Comptes du foyer</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="apple-touch-icon" href="./assets/icon-rings-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./workspace.css">
@@ -559,8 +559,12 @@
 </div>
 <dialog id="install-dialog" aria-labelledby="install-title">
   <h2 id="install-title">A-deux sur l’écran d’accueil</h2>
-  <p data-install-installed hidden>L’application est déjà ouverte en mode installé. Pour remettre son icône sur l’accueil, retrouve <strong>A-deux</strong> dans la liste des applications de ton téléphone, puis maintiens son icône et déplace-la vers l’écran d’accueil.</p>
-  <div data-install-android hidden><p>Ouvre ce site dans <strong>Chrome</strong>, puis le menu <strong>⋮</strong> et choisis <strong>Ajouter à l’écran d’accueil</strong> ou <strong>Installer l’application</strong>.</p><p>Si Chrome propose déjà d’ouvrir A-deux, retrouve son icône dans la liste des applications et déplace-la vers l’accueil.</p></div>
+  <p>Pour retrouver tes comptes sur l’accueil, installe <strong>A-deux</strong> depuis ton navigateur. <strong>A-deux · Widget</strong> est le compagnon du widget ; son installation est séparée.</p>
+  <div data-install-android hidden>
+    <p>Dans <strong>Chrome</strong>, ouvre le menu <strong>⋮</strong>, puis <strong>Ajouter à l’écran d’accueil → Installer</strong> ou <strong>Installer l’application</strong>.</p>
+    <a class="install-browser-link" href="intent://creaturenoire.github.io/a-deux/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fcreaturenoire.github.io%2Fa-deux%2F;end">Ouvrir A-deux dans Chrome</a>
+    <p>Si Chrome propose <strong>Créer un raccourci</strong>, tu peux aussi l’utiliser pour ouvrir A-deux depuis l’accueil. Un raccourci peut être présent sur l’accueil sans apparaître dans la liste des applications.</p>
+  </div>
   <p data-install-ios hidden>Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>.</p>
   <p data-install-desktop hidden>Ouvre ce site dans Chrome ou Edge, puis utilise l’icône d’installation dans la barre d’adresse ou l’option d’installation du menu du navigateur.</p>
   <form method="dialog"><button type="submit">Compris</button></form>

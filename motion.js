@@ -5,32 +5,26 @@
 
   let installPrompt;
   let installBusy = false;
-  let installConfirmed = false;
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const appDisplayMode = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)');
-  const installedApp = () => installConfirmed || appDisplayMode.matches || Boolean(navigator.standalone);
   function updateInstallButtons() {
     document.querySelectorAll('[data-install]').forEach(button => {
       // Keep installation help reachable even when the icon was removed or no prompt is available.
       button.hidden = false;
       button.disabled = installBusy;
-      button.textContent = button.closest('.app-resources') || installedApp()
+      button.textContent = button.closest('.app-resources')
         ? 'Application sur l’écran d’accueil' : 'Installer l’application';
     });
   }
   function showInstallHelp() {
     const dialog = document.getElementById('install-dialog');
     if (!dialog) return;
-    const installed = installedApp();
-    dialog.querySelector('[data-install-installed]').hidden = !installed;
-    dialog.querySelector('[data-install-android]').hidden = installed || !isAndroid;
-    dialog.querySelector('[data-install-ios]').hidden = installed || !isAppleMobile;
-    dialog.querySelector('[data-install-desktop]').hidden = installed || isAndroid || isAppleMobile;
+    dialog.querySelector('[data-install-android]').hidden = !isAndroid;
+    dialog.querySelector('[data-install-ios]').hidden = !isAppleMobile;
+    dialog.querySelector('[data-install-desktop]').hidden = isAndroid || isAppleMobile;
     if (!dialog.open) dialog.showModal();
   }
-  appDisplayMode.addEventListener?.('change', updateInstallButtons);
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     installPrompt = event;
@@ -38,20 +32,20 @@
   });
   window.addEventListener('appinstalled', () => {
     installPrompt = null;
-    installConfirmed = true;
     updateInstallButtons();
   });
   async function installApp() {
     if (installBusy) return;
-    if (!installPrompt || installedApp()) { showInstallHelp(); return; }
+    if (!installPrompt) { showInstallHelp(); return; }
     const current = installPrompt;
     installPrompt = null;
     installBusy = true;
     updateInstallButtons();
     try {
       await current.prompt();
-      const choice = await current.userChoice;
-      if (choice?.outcome === 'accepted') installConfirmed = true;
+      // Acceptance (including appinstalled on Android) does not prove that
+      // the launcher icon or the WebAPK is already available on the phone.
+      await current.userChoice;
     } catch (_) {
       showInstallHelp();
     } finally {

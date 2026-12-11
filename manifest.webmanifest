@@ -11,19 +11,19 @@
   "theme_color": "#183c31",
   "icons": [
     {
-      "src": "./assets/icon-192.png",
+      "src": "./assets/icon-rings-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/icon-512.png",
+      "src": "./assets/icon-rings-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/icon-512.png",
+      "src": "./assets/icon-rings-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
