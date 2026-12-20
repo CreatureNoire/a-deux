@@ -182,7 +182,57 @@ body { background-color:#081c17; }
 #app-content .app-icon-help > summary::after { content:' +'; }
 #app-content .app-icon-help[open] > summary::after { content:' −'; }
 
-.budget-purchase-note { white-space:pre-wrap; }
+#app-content .monthly-link {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.65rem;
+  margin:.6rem auto 0;
+  color:#f0dfb0;
+  background:#183c31;
+  border:1px solid #b9975277;
+  border-radius:14px 5px;
+  font-size:.86rem;
+}
+#app-content .monthly-link span { font-size:1.15rem; }
+#app-content .monthly-link:hover { background:#294f3b; }
+#depenses-detail-title { scroll-margin-block-start:1.5rem; }
+#depenses-detail-period { color:#d5ddc8; font-size:.88rem; }
+#monthly-payers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin:.7rem 0; }
+.monthly-person { border:1px solid; padding:.75rem 1rem; border-radius:16px 5px; font-size:.8rem; }
+.monthly-person strong { display:block; font:650 1.26rem/1.3 var(--heading); overflow-wrap:anywhere; margin-top:.16rem; }
+.monthly-person.jason { background:linear-gradient(140deg,#284f39,#163c2f); color:#f7f3e5; border-color:#74916c; }
+.monthly-person.aurore { background:linear-gradient(140deg,#ecddb4,#d6bd80); color:#493b20; border-color:#bca16b; }
+#app-content #depenses-detail .monthly-note { color:#526850; font-size:.76rem; }
+#app-content #quick-view-expenses { width:100%; margin:.35rem 0; }
+@media (max-width: 44rem) {
+  #app-content #depenses-detail .table-wrap { background:none; border:none; border-radius:0; }
+  #app-content #depenses-detail table, #tbody-depenses { display:block; min-width:0; }
+  #depenses-detail thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+  #app-content #tbody-depenses tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"date payer" "label amount" "share check" "actions actions";
+    align-items:center;
+    padding:.85rem 1rem .65rem;
+    gap:.55rem .65rem;
+    background:#fcf9ef;
+    border:1px solid #cec8ac;
+    border-radius:18px 5px;
+    color:#183c31;
+  }
+  #tbody-depenses tr+tr { margin-top:.65rem; }
+  #app-content #tbody-depenses td { padding:0; border:0; min-width:0; overflow-wrap:anywhere; }
+  #tbody-depenses td:first-child { grid-area:date; color:#57634f; font-size:.8rem; }
+  #tbody-depenses td:nth-child(2) { grid-area:payer; text-align:right; }
+  #tbody-depenses td:nth-child(3) { grid-area:label; font-size:1rem; font-weight:650; }
+  #tbody-depenses td:nth-child(3) .comment-line { font-weight:400; white-space:pre-wrap; }
+  #tbody-depenses td:nth-child(4) { grid-area:amount; text-align:right; max-width:8rem; font-size:1.02rem; font-weight:700; }
+  #tbody-depenses td:nth-child(5) { grid-area:share; font-size:.8rem; }
+  #tbody-depenses td:nth-child(6) { grid-area:check; justify-self:end; }
+  #app-content #tbody-depenses .actions { grid-area:actions; text-align:right; padding-top:.35rem; border-top:1px solid #dad5c1; white-space:normal; }
+  #app-content #tbody-depenses .empty { grid-area:1/1/-1/-1; text-align:center; }
+}
 
 /* Récapitulatifs et pointage mensuel */
 #app-content .recap-heading {

@@ -6,7 +6,9 @@ Application de budget pour Jason et Aurore : budget mensuel, factures maison, d�
 
 ## Récapitulatifs et règlements
 
-Depuis la version 1.2.2, A-deux reconnaît les anciennes saisies ponctuelles du widget et de la saisie rapide par l’identifiant commun de la dépense, de la ligne du mois et de leur lien. Ces achats ne comptent que dans le budget. La lecture ne modifie aucune donnée. Les associations manuelles et les prévisions récurrentes conservent leur fonctionnement.
+Dans la version 1.2.3, les achats ponctuels du widget et de la saisie rapide apparaissent dans **Dépenses mensuelles → Détail des dépenses**, avec la date et le payeur. Ils comptent dans le détail du mois et les montants avancés par chacun. Ils restent en dehors des prévisions, du récapitulatif et de son solde. Depuis **Le budget du mois**, le bouton **Voir le détail des dépenses mensuelles** ouvre le mois affiché.
+
+L’application reconnaît les anciennes saisies par l’identifiant commun de la dépense, de la ligne du mois et de leur lien. La lecture ne modifie aucune donnée. Les associations manuelles et les autres mois des séries récurrentes sont conservés.
 
 Les récapitulatifs et les listes de dépenses peuvent être réduits sur chaque appareil. Dans Dépenses, choisis un mois puis **Tout décocher** pour retirer les pointages de ses dépenses et prévisions après confirmation. Les autres mois, les factures maison et les prêts sont conservés.
 
@@ -14,7 +16,7 @@ Les récapitulatifs et les listes de dépenses peuvent être réduits sur chaque
 
 Télécharger le fichier depuis le guide ci-dessus, installer **A-deux · Widget**, puis se connecter avec le même compte que dans le site. Toucher **Ajouter le widget**, ou maintenir une zone vide de l’écran d’accueil et choisir **Widgets → A-deux**.
 
-Le widget 1.1.5 et la saisie rapide web 1.2.1 enregistrent **Budget** uniquement dans les lignes du mois choisi. Le montant compte une fois dans le budget, sans créer de dépense partagée, de virement ni de reprise automatique. Le payeur, la date et le commentaire restent modifiables sur la ligne. **Facture** reste dans les factures maison avec la répartition habituelle. Les anciennes écritures et les pointages sont conservés.
+Le widget 1.1.5 enregistre **Budget** au mois choisi. Le payeur, la date et le commentaire restent modifiables depuis le détail. **Facture** reste dans les factures maison avec la répartition habituelle. Les anciennes écritures et les pointages sont conservés.
 
 Le widget fonctionne dès Android 8. Son clavier permet de choisir **Facture** ou **Budget**, **Jason** ou **Aurore**, puis de saisir et enregistrer le montant sans ouvrir le site. La date du jour est proposée et peut être modifiée au format jj/mm/aaaa. Le motif est obligatoire et le commentaire facultatif. Une demande attend le réseau si nécessaire ; une demande déjà envoyée conserve son identifiant pour éviter les doublons.
 
