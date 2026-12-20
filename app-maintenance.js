@@ -1,13 +1,13 @@
 /* Installation sharing and explicit application updates. No account data is stored here. */
 (() => {
-  const pageRelease = Object.freeze({ version: '1.2.0', revision: '8-updates-qr' });
+  const pageRelease = Object.freeze({ version: '1.2.1', revision: '9-budget-only' });
   const installURL = 'https://creaturenoire.github.io/a-deux/?installer=1';
   let registrationPromise;
   let available = null;
   let busy = false;
   let message = '';
   let failed = false;
-  let widgetVersion = '1.1.4';
+  let widgetVersion = '1.1.5';
 
   function render() {
     document.querySelectorAll('[data-app-version]').forEach(node => { node.textContent = 'Version ' + pageRelease.version; });

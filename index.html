@@ -92,14 +92,14 @@
   <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
 </div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.0</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.1</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
       <button type="button" data-update-apply hidden>Appliquer la mise à jour</button>
     </div>
     <p class="app-update-status" data-update-status role="status" aria-live="polite"></p>
-    <a class="widget-update-link" data-widget-update href="./downloads/a-deux-android.apk?v=1.1.4">Télécharger le widget Android · 1.1.4</a>
+    <a class="widget-update-link" data-widget-update href="./downloads/a-deux-android.apk?v=1.1.5">Télécharger le widget Android · 1.1.5</a>
     <p class="app-update-note">Pour le widget, ouvre le fichier téléchargé et confirme la mise à jour sur ton téléphone.</p>
     <details class="app-icon-help"><summary>L’icône de mon téléphone n’a pas changé</summary><p>Le bouton met à jour le contenu d’A-deux. Android gère séparément l’icône de l’application installée. Ouvre A-deux et accepte le changement d’icône si Chrome le propose.</p><p>Si l’ancienne icône reste affichée, branche ton téléphone et active le Wi-Fi. Dans Chrome, saisis <code>chrome://webapks</code>, puis touche <strong>Update</strong> pour A-deux. Ouvre ensuite A-deux et referme l’application.</p></details>
   </section>
@@ -208,6 +208,11 @@
             <label id="budget-payer-wrap" for="budget-payer" hidden>Qui avance cette dépense ?<select id="budget-payer"><option value="">Choisir le payeur</option><option>Jason</option><option>Aurore</option></select></label>
             <label id="budget-frequency-wrap" class="budget-editor-wide" for="budget-frequency" hidden>Montant des mois suivants<select id="budget-frequency"><option value="fixed">Reprendre le même montant</option><option value="variable">Saisir le montant chaque mois</option></select></label>
             <label class="budget-editor-wide" for="budget-amount"><span id="budget-amount-label">Montant de ce mois</span><span class="budget-money-field"><input id="budget-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="À renseigner"><span aria-hidden="true">€</span></span></label>
+          </div>
+          <div id="budget-purchase-fields" class="budget-editor-grid" hidden>
+            <label for="budget-purchase-date">Date de paiement<input type="date" id="budget-purchase-date"></label>
+            <label for="budget-purchase-payer">Payé par<select id="budget-purchase-payer"><option>Jason</option><option>Aurore</option></select></label>
+            <label class="budget-editor-wide" for="budget-purchase-comment">Commentaire (facultatif)<textarea id="budget-purchase-comment" rows="2" maxlength="2000"></textarea></label>
           </div>
           <label id="budget-scope-wrap" class="budget-check" for="budget-scope"><input id="budget-scope" type="checkbox"><span>À partir de ce mois : modifier aussi les mois suivants</span></label>
           <p id="budget-editor-status" role="status" aria-live="polite" class="budget-editor-status"></p>
@@ -556,7 +561,7 @@
   <header class="quick-dialog-head"><h2 id="quick-dialog-title">Saisie rapide</h2><button type="button" data-quick-close aria-label="Fermer">×</button></header>
   <form id="quick-entry">
     <label for="quick-target">Ajouter à</label>
-    <select id="quick-target"><option value="facture">Factures maison</option><option value="budget">Budget du mois</option></select>
+    <select id="quick-target"><option value="facture">Factures maison</option><option value="budget">Budget du mois uniquement</option></select>
     <div class="quick-pair">
       <div><label for="quick-amount">Montant (€)</label><input id="quick-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required></div>
       <div><label for="quick-payer">Payé par</label><select id="quick-payer" required><option value="">Choisir…</option><option>Jason</option><option>Aurore</option></select></div>

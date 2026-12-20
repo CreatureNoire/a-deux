@@ -11,8 +11,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /** Comptes partagés du site À deux. Appeler les opérations réseau sur un thread d'arrière-plan. */
@@ -56,25 +54,19 @@ public final class AccountsStore {
         }
 
         String id = "b_" + operationId;
-        String primary = (invoice ? "factures/" : "depenses/") + id;
         String prefix = "budgetMensuel/months/" + month;
-        List<String> paths = new ArrayList<>();
-        paths.add(primary);
+        String primary = invoice ? "factures/" + id : prefix + "/lines/" + id;
         JSONObject request;
         try {
-            JSONObject record = new JSONObject().put("description", text).put("payeur", payer)
-                    .put("montant", cents / 100.0).put("date", timestampMillis).put("paye", false);
-            if (!note.isEmpty()) record.put("commentaire", note);
+            request = new JSONObject().put("payeur", payer).put("date", timestampMillis);
+            if (!note.isEmpty()) request.put("commentaire", note);
             if (invoice) {
-                request = record.put("remboursement", false);
+                request.put("description", text).put("montant", cents / 100.0)
+                        .put("paye", false).put("remboursement", false);
             } else {
-                String line = prefix + "/lines/" + id;
-                String link = prefix + "/links/depenses~" + id;
-                paths.add(line);
-                paths.add(link);
-                JSONObject budgetLine = new JSONObject().put("label", text).put("kind", "expense")
-                        .put("amount", cents).put("frequency", "once").put("active", true);
-                request = new JSONObject().put(primary, record).put(line, budgetLine).put(link, id);
+                // Une saisie du budget est ponctuelle et ne crée aucune dette entre les payeurs.
+                request.put("label", text).put("kind", "expense").put("amount", cents)
+                        .put("frequency", "once").put("active", true).put("budgetOnly", true);
             }
         } catch (JSONException e) {
             throw new IOException("La saisie du widget est invalide.", e);
@@ -87,36 +79,35 @@ public final class AccountsStore {
             client.requireUser(expectedUid);
             String state = journal.getString(key, null);
             if (("done:" + fingerprint).equals(state)) return;
-            if (state != null && !state.equals("sent:" + fingerprint))
+            String sent = (invoice ? "sent:" : "sent-budget:") + fingerprint;
+            boolean legacyBudget = !invoice && ("sent:" + fingerprint).equals(state);
+            if (state != null && !sent.equals(state) && !legacyBudget)
                 throw new IOException("Cette demande a déjà servi pour une autre saisie.");
             String token = client.token(expectedUid);
-            // PATCH multi-chemins ne supporte pas If-Match. Le premier envoi utilise des clés UUID
-            // fraîches, puis le journal interdit tout second PATCH après un résultat incertain.
-            if (state != null || !invoice) {
-                int found = 0;
+            if (state != null) {
+                // Les anciens envois Budget écrivaient trois chemins ensemble. En cas de
+                // réponse perdue, vérifier le format initial sans jamais rejouer une écriture.
+                String[] paths = legacyBudget
+                        ? new String[] {primary, "depenses/" + id, prefix + "/links/depenses~" + id}
+                        : new String[] {primary};
                 for (String path : paths) {
                     client.requireUser(expectedUid);
                     FirebaseClient.Reply read = client.database(path, token, "GET", null, false);
                     if (!read.ok()) throw firebaseError(read.code);
-                    if (!"null".equals(read.body.trim())) found++;
+                    if ("null".equals(read.body.trim()))
+                        throw new IOException("Envoi non confirmé. Vérifie la saisie dans A-deux avant d’en créer une autre.");
                 }
-                if (state != null && found == paths.size()) {
-                    recordState(key, "done:" + fingerprint);
-                    return;
-                }
-                if (state != null)
-                    throw new IOException("Envoi non confirmé. Vérifie la saisie dans À deux avant d’en créer une autre.");
-                if (found != 0)
-                    throw new IOException("Cette saisie existe déjà dans Firebase. Aucune valeur n’a été remplacée.");
+                recordState(key, "done:" + fingerprint);
+                return;
             }
 
             // Une déconnexion ou un changement de compte ne peut pas s'intercaler dans cet envoi.
             synchronized (FirebaseClient.SESSION_LOCK) {
                 client.requireUser(expectedUid);
-                recordState(key, "sent:" + fingerprint);
+                recordState(key, sent);
                 FirebaseClient.Reply reply;
                 try {
-                    reply = client.database(invoice ? primary : "", token, invoice ? "PUT" : "PATCH", request, invoice);
+                    reply = client.database(primary, token, "PUT", request, true);
                 } catch (FirebaseClient.NotSent e) {
                     recordState(key, null);
                     throw e;
@@ -130,7 +121,7 @@ public final class AccountsStore {
                         recordState(key, null);
                     if (reply.code == 412) {
                         recordState(key, "conflict:" + fingerprint);
-                        throw new IOException("Cette facture existe déjà dans Firebase. Aucune valeur n’a été remplacée.");
+                        throw new IOException("Cette saisie existe déjà dans Firebase. Aucune valeur n’a été remplacée.");
                     }
                     throw firebaseError(reply.code);
                 }

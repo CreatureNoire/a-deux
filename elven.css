@@ -181,3 +181,5 @@ body { background-color:#081c17; }
 #app-content .app-icon-help > summary { display:block; font-family:inherit; font-size:14px; line-height:1.5; padding:0; }
 #app-content .app-icon-help > summary::after { content:' +'; }
 #app-content .app-icon-help[open] > summary::after { content:' −'; }
+
+.budget-purchase-note { white-space:pre-wrap; }
