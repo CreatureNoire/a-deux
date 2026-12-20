@@ -148,3 +148,36 @@ body { background-color:#081c17; }
 
 #install-dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }
 #install-dialog .install-browser-link { display:block; padding:12px 14px; border:1px solid #9a874e; border-radius:5px 13px 5px 13px; color:#183c31; background:#e9d8a9; text-align:center; font-weight:650; text-decoration:none; }
+
+/* Install and update controls share the parchment and forest palette. */
+#app-content .app-update-card { margin:20px 0 24px; padding:18px; border:1px solid #b8b894; border-radius:18px 5px 18px 5px; background:#eee9d5; }
+.app-update-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+#app-content .app-update-heading h3 { margin:0; }
+.app-update-heading [data-app-version] { font-size:12px; color:#4b603e; padding:5px 8px; border:1px solid #b8b894; border-radius:20px; }
+.app-update-actions,.app-share-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+#app-content .app-update-actions button,.app-share-actions button { min-height:44px; padding:10px 14px; border:1px solid #527555; background:#315c45; color:#fff9e6; border-radius:5px 13px 5px 13px; }
+#app-content [data-update-apply] { background:#e2c98e; color:#183c31; border-color:#a88b4a; }
+[data-update-check]:disabled,[data-update-apply]:disabled { opacity:.65; cursor:wait; }
+.app-update-status { min-height:1.4em; font-weight:600; }
+.app-update-status.is-error { color:#8d352b; }
+.app-update-note { font-size:13px; line-height:1.5; color:#536654; }
+.widget-update-link,.app-share-actions a { color:#315c45; text-underline-offset:.2em; }
+.app-icon-help { margin-top:14px; border-top:1px solid #c5bd9e; padding-top:12px; font-size:14px; line-height:1.5; }
+.app-icon-help summary { cursor:pointer; font-weight:600; }
+.app-icon-help code { white-space:nowrap; }
+.app-share-dialog { width:min(430px,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:22px; background:#f9f5e8; color:#183c31; border:1px solid #ac9d65; border-radius:24px 6px 24px 6px; }
+.app-share-dialog::backdrop { background:#0b241dcc; }
+.app-share-dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.app-share-dialog h2 { font:400 29px/1.1 var(--elf-heading); margin:0; }
+.app-share-dialog header button { flex-shrink:0; width:44px; height:44px; background:transparent; color:#315c45; border:1px solid #b7bea4; border-radius:10px; font-size:24px; }
+.app-share-dialog p { line-height:1.5; }
+.app-install-qr { display:block; width:min(100%,260px); height:auto; margin:18px auto; border:1px solid #d5cfb7; border-radius:4px; background:white; }
+.app-share-dialog label { display:block; font-size:13px; font-weight:650; margin-bottom:6px; }
+.app-share-dialog input { box-sizing:border-box; width:100%; min-height:44px; padding:10px; margin-bottom:14px; font-size:13px; color:#183c31; background:#fffdf5; border:1px solid #b6b994; border-radius:8px; }
+.app-share-dialog [data-share-status] { margin-bottom:0; font-size:13px; }
+
+#app-content .app-update-actions button:not(:disabled):hover { background:#234d38; color:#fff9e6; border-color:#315c45; }
+#app-content .app-update-actions [data-update-apply]:not(:disabled):hover { background:#ecd9a6; color:#183c31; }
+#app-content .app-icon-help > summary { display:block; font-family:inherit; font-size:14px; line-height:1.5; padding:0; }
+#app-content .app-icon-help > summary::after { content:' +'; }
+#app-content .app-icon-help[open] > summary::after { content:' −'; }

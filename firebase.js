@@ -95,6 +95,7 @@ function applyLocalPatch(root, changes) {
 
 function localStore(isCurrent, onStatus) {
   let memoryOnly = false;
+  let pending = 0;
   let storageIssue = '';
   let data = {};
   let user = { uid: 'local' };
@@ -157,12 +158,18 @@ function localStore(isCurrent, onStatus) {
             listener.path.startsWith(path + '/'))) publish(listener);
       }
     }
-    if (!memoryOnly && navigator.locks) return navigator.locks.request(localKey, commit);
-    commit();
+    pending++;
+    try {
+      if (!memoryOnly && navigator.locks) return await navigator.locks.request(localKey, commit);
+      commit();
+    } finally {
+      pending--;
+    }
   }
   return {
     db: {}, auth, ref,
     get memoryOnly() { return memoryOnly; },
+    get pendingWrites() { return pending; },
     get storageIssue() { return storageIssue; },
     exportLocal() {
       if (storageIssue) throw new Error(storageIssue);
@@ -266,6 +273,7 @@ async function cloudStore(isCurrent, onStatus) {
 
   return {
     db, auth, ref, memoryOnly: false, storageIssue: '',
+    get pendingWrites() { return pending; },
     update: async (target, changes) => commit(targetedPatch(target.path, changes)),
     set: async (target, value) => commit(targetedPatch('', { [target.path]: value })),
     remove: async target => commit(targetedPatch('', { [target.path]: null })),

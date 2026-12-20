@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '7-round-icons-install';
+const revision = '8-updates-qr';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;
@@ -9,6 +9,9 @@ const shellPaths = [
   'app.js',
   'firebase.js',
   'motion.js',
+  'app-maintenance.js',
+  'assets/installer-a-deux.png',
+  'assets/installer-a-deux.svg',
   'opening.js',
   'opening.css',
   'elven.css',
@@ -56,7 +59,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     const entry = url.origin + url.pathname;
     if (entry === scope || entry === indexURL) {
-      if ([...url.searchParams.keys()].some(key => key !== 'local' && key !== 'saisie')) return;
+      if ([...url.searchParams.keys()].some(key => key !== 'local' && key !== 'saisie' && key !== 'installer')) return;
       resource = indexURL;
     }
   }
@@ -68,4 +71,11 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName);
     return (await cache.match(resource)) || fetch(request);
   })());
+});
+
+// Metadata describes this downloaded shell, never a remembered browser flag.
+self.addEventListener('message', event => {
+  if (event.data?.type === 'A_DEUX_GET_RELEASE' && event.ports[0]) {
+    event.ports[0].postMessage({ type: 'A_DEUX_RELEASE', version: '1.2.0', revision });
+  }
 });

@@ -2,11 +2,19 @@ import { createAccountsStore } from './firebase.js';
 
 // A new mode gets fresh controls and listeners. Late callbacks stay with their own session.
 const templates = ['login-overlay', 'app-content'].map(id => document.getElementById(id).cloneNode(true));
+let activeStore = null;
+// Only expose reload safety flags; account contents stay in the store.
+window.ADeuxReloadState = () => ({
+  ready: Boolean(activeStore),
+  pendingWrites: activeStore?.pendingWrites || 0,
+  temporaryData: Boolean(activeStore?.memoryOnly && Object.keys(activeStore.exportLocal()).length)
+});
 let epoch = 0;
 let disposeSession = () => {};
 
 async function bootAccounts(local = false, credentials = null) {
   const thisEpoch = ++epoch;
+  activeStore = null;
   disposeSession();
   disposeSession = () => {};
   const isCurrent = () => thisEpoch === epoch;
@@ -57,6 +65,7 @@ async function bootAccounts(local = false, credentials = null) {
     store.dispose();
     return;
   }
+  activeStore = store;
   disposeSession = () => store.dispose();
   const { db, auth, ref, push, onValue, update, remove, onAuthStateChanged,
     signInWithEmailAndPassword, signOut } = store;

@@ -1,6 +1,7 @@
 /* Opening animation and presentation-only controls. Data changes live in app.js. */
 (() => {
   const request = new URLSearchParams(location.search).get('saisie');
+  const wantsInstall = new URLSearchParams(location.search).get('installer') === '1';
   let pendingShortcut = ['facture', 'budget'].includes(request) ? request : '';
 
   let installPrompt;
@@ -11,7 +12,7 @@
   function updateInstallButtons() {
     document.querySelectorAll('[data-install]').forEach(button => {
       // Keep installation help reachable even when the icon was removed or no prompt is available.
-      button.hidden = false;
+      button.hidden = button.hasAttribute('data-install-prompt') && !installPrompt;
       button.disabled = installBusy;
       button.textContent = button.closest('.app-resources')
         ? 'Application sur l’écran d’accueil' : 'Installer l’application';
@@ -37,6 +38,7 @@
   async function installApp() {
     if (installBusy) return;
     if (!installPrompt) { showInstallHelp(); return; }
+    document.getElementById('install-dialog')?.close();
     const current = installPrompt;
     installPrompt = null;
     installBusy = true;
@@ -113,16 +115,14 @@
   function start() {
     updateInstallButtons();
     consumeShortcut();
-    if (!document.hidden && !['facture','budget'].includes(request)) window.ADeuxOpening?.play();
+    if (wantsInstall) {
+      showInstallHelp();
+      const url = new URL(location.href);
+      url.searchParams.delete('installer');
+      history.replaceState(history.state, '', url);
+    } else if (!document.hidden && !['facture','budget'].includes(request)) window.ADeuxOpening?.play();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 
-  if ('serviceWorker' in navigator && window.isSecureContext) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {
-        // Regular browser sessions remain usable without offline installation.
-      });
-    }, { once: true });
-  }
 })();

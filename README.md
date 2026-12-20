@@ -35,3 +35,11 @@ Le widget propose la date du jour au format jj/mm/aaaa. Toucher la date sélecti
 Les factures utilisent une écriture conditionnelle sans print=silent, combinaison refusée par Firebase. Les envois Android utilisent l’exécution accélérée avec repli persistant ; ouvrir le compagnon reprend les demandes en attente pour le compte connecté.
 
 Les icônes du site, de l’application installée et du compagnon reprennent les mêmes deux anneaux circulaires, sur fond forêt avec or et sauge. Les icônes du manifeste ont de nouvelles URL pour renouveler les anciennes images ; l’identité de l’application reste inchangée.
+
+## Mises à jour et installation par QR code
+
+Dans les options, **Vérifier les mises à jour** contrôle `release.json` sur le réseau, prépare le nouveau shell, puis vérifie la révision du service worker qui contrôle réellement la page. **Appliquer la mise à jour** recharge uniquement après confirmation. Les écritures en cours et les données locales conservées seulement en mémoire bloquent ce rechargement. Le contrôle ne lit ni ne supprime les données du compte.
+
+**QR code d’installation** partage uniquement `https://creaturenoire.github.io/a-deux/?installer=1`. Cette page ouvre directement les instructions d’installation, sans connexion préalable. Le QR est généré localement, avec marge de quatre modules, et décodé indépendamment avant publication. Le fichier PNG peut être enregistré depuis l’application.
+
+Pour chaque publication web, faire évoluer ensemble la version et la révision dans `release.json`, `app-maintenance.js` et `sw.js`, ainsi que le libellé de version dans `index.html`. Mettre à jour `widgetVersion` lors d’une publication APK. Le manifeste conserve son URL et son identité. Le renouvellement de l’icône Android reste géré par Chrome.
