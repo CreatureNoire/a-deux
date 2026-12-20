@@ -399,6 +399,19 @@ const BudgetModel = (() => {
     return {label, kind:'expense', amount, frequency:'once', active:true, budgetOnly:true,
       payeur, date, ...(commentaire ? {commentaire} : {})};
   }
+  // budgetOnly identifie le format de stockage ponctuel du widget.
+  function purchases(data,month) {
+    const rows=[];
+    for(const [id,line] of Object.entries(data.months?.[month]?.lines||{})){
+      if(line?.budgetOnly!==true || line.kind!=='expense' || line.active===false ||
+         !['Jason','Aurore'].includes(line.payeur) || !Number.isSafeInteger(line.amount) ||
+         line.amount<=0 || !Number.isFinite(line.date))continue;
+      rows.push({purchaseId:id, budgetMonth:month, legacyPair:line.legacyPair===true,
+        date:line.date, payeur:line.payeur, description:line.label, amount:line.amount,
+        montant:line.amount/100, commentaire:line.commentaire||'', paye:line.paye===true});
+    }
+    return rows;
+  }
   function transactions(depenses,month) {
     return Object.entries(depenses||{}).flatMap(([id,f])=>{
       if(f.type==='pret'||!Number.isFinite(Number(f.date))||!Number.isFinite(Number(f.montant)))return [];
@@ -412,12 +425,14 @@ const BudgetModel = (() => {
     for(const t of tx){const target=mapping[t.key];if(target&&expenseIDs.has(target))actualByLine[target]=(actualByLine[target]||0)+t.amount;}
     const linked=id=>Object.hasOwn(actualByLine,id);
     const income=(ss.jason||0)+(ss.aurore||0)+ls.filter(l=>l.kind==='income').reduce((sum,l)=>sum+(l.amount||0),0);
-    const actual=tx.reduce((sum,t)=>sum+t.amount,0);
+    const receipts=purchases(data,month);
+    const payments=tx.concat(receipts);
+    const actual=payments.reduce((sum,t)=>sum+t.amount,0);
     const planned=ls.filter(l=>l.kind==='expense'&&!linked(l.id)).reduce((sum,l)=>sum+(l.amount||0),0);
     const missing=ls.filter(l=>l.amount==null&&!(l.kind==='expense'&&linked(l.id))).length+['jason','aurore'].filter(p=>ss[p]==null).length;
-    return {lines:displayed,salaries:ss,income,actual,planned,expenses:actual+planned,remaining:income-actual-planned,missing,transactions:tx,actualByLine};
+    return {lines:displayed,salaries:ss,income,actual,planned,expenses:actual+planned,remaining:income-actual-planned,missing,transactions:tx,receipts,payments,actualByLine};
   }
-  return {validMonth,cents,valueAt,lines,autoBudgetPatch,pendingFieldsPatch,splitScheduleMonths,salaries,salarySplit,purchase,transactions,summary};
+  return {validMonth,cents,valueAt,lines,autoBudgetPatch,pendingFieldsPatch,splitScheduleMonths,salaries,salarySplit,purchase,purchases,transactions,summary};
 })();
 
   const budgetRef=ref(db,'budgetMensuel');
@@ -460,25 +475,30 @@ const BudgetModel = (() => {
       }
     }
     budgetCache = {...rawBudget, months};
-    for (const [month,period] of Object.entries(months)) {
-      if (!BudgetModel.validMonth(month)) continue;
-      for (const [id,line] of Object.entries(period?.lines||{})) {
-        if (line?.budgetOnly!==true || line.kind!=='expense' || line.active===false ||
-            !['Jason','Aurore'].includes(line.payeur) || !Number.isSafeInteger(line.amount) ||
-            line.amount<=0 || !Number.isFinite(line.date)) continue;
-        monthlyPurchases.set(purchaseKey(month,id),{
-          purchaseId:id, budgetMonth:month, legacyPair:line.legacyPair===true,
-          date:line.date, payeur:line.payeur, description:line.label,
-          montant:line.amount/100, commentaire:line.commentaire||'', paye:line.paye===true
-        });
+    for(const month of Object.keys(months)){
+      if(!BudgetModel.validMonth(month))continue;
+      for(const row of BudgetModel.purchases(budgetCache,month)){
+        monthlyPurchases.set(purchaseKey(month,row.purchaseId),row);
       }
     }
   }
   const $b=id=>document.getElementById(id);
   const euro=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((c||0)/100);
+  const houseSplit=Object.freeze({partJason:0.70,house:true});
+  // Arrondir par opération. Les deux parts reconstituent le montant, même pour les avoirs.
+  function jasonShareCents(gross,split){
+    if(split.house)return Math.round(gross*7/10);
+    if(split.salaries){
+      const jason=Number(split.salaries.jason), total=jason+Number(split.salaries.aurore);
+      if(Number.isSafeInteger(gross) && Number.isSafeInteger(jason) && Number.isSafeInteger(total) && total>0){
+        return Number((BigInt(gross)*BigInt(jason)+BigInt(Math.floor(total/2)))/BigInt(total));
+      }
+    }
+    return Math.round(gross*split.partJason);
+  }
   // Solde signé en centimes : positif quand Aurore rembourse Jason.
   function expenseDebtCents(amount, payer, split) {
-    const gross=Math.abs(amount), shareJason=Math.round(gross*split.partJason);
+    const gross=Math.abs(amount), shareJason=jasonShareCents(gross,split);
     const debt=payer==='Jason' ? gross-shareJason : -shareJason;
     return amount<0 ? -debt : debt;
   }
@@ -498,14 +518,14 @@ const BudgetModel = (() => {
   function renderMonthlyTransfer(summary) {
     const split=expenseSplit(budgetMonth), forecasts=monthlyForecasts(budgetCache,budgetMonth,summary);
     const open=forecasts.filter(f=>!f.paye);
-    const actual=summary.transactions.filter(t=>!t.paye).reduce((sum,t)=>sum+expenseDebtCents(t.amount,t.payeur,split),0);
+    const actual=summary.payments.filter(t=>!t.paye).reduce((sum,t)=>sum+expenseDebtCents(t.amount,t.payeur,split),0);
     const planned=open.reduce((sum,f)=>sum+(f.montant==null?0:expenseDebtCents(Math.round(f.montant*100),f.payeur,split)),0);
     $b('budget-transfer-balance').textContent=transferLabel(actual+planned);
     const parts=[];
     if(open.length)parts.push('Solde estimé avec les dépenses saisies et les prévisions à régler.');
     else parts.push('Solde des dépenses restant à régler.');
     if(open.some(f=>f.montant==null))parts.push('Des montants prévus restent à renseigner.');
-    if(split.provisional && (open.length || summary.transactions.some(t=>!t.paye)))parts.push('Répartition provisoire à 50/50.');
+    if(split.provisional && (open.length || summary.payments.some(t=>!t.paye)))parts.push('Répartition provisoire à 50/50.');
     $b('budget-transfer-note').textContent=parts.join(' ');
   }
   const monthName=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -652,6 +672,7 @@ const BudgetModel = (() => {
     if(!individualPaidReady()){
       for(const id of ['budget-summary','budget-expense-list','budget-income-list','budget-transactions','budget-transfer-note'])$b(id).replaceChildren();
       for(const id of ['budget-lines-total','budget-current-total','budget-actual-count'])$b(id).textContent='—';
+      $b('budget-receipts').hidden=true;
       $b('budget-transfer-balance').textContent=accountWaitMessage();
       return;
     }
@@ -673,8 +694,12 @@ const BudgetModel = (() => {
     }
 
     const expenses=s.lines.filter(l=>l.kind==='expense' && !l.pendingOnly), links=budgetCache.months?.[budgetMonth]?.links||{};
-    $b('budget-transactions').innerHTML=s.transactions.length?s.transactions.map(t=>`<div class="budget-transaction"><div><strong>${escapeHtml(t.description||'Sans libellé')}</strong><span class="budget-row-meta">${new Date(Number(t.date)).toLocaleDateString('fr-FR')}${t.remboursement?' · avoir':''}</span></div><strong class="budget-tx-amount">${euro(t.amount)}</strong><label class="budget-link-label">Remplace une prévision<select data-budget-link="${escapeHtml(t.key)}" aria-label="Rattacher ${escapeHtml(t.description)}"><option value="">Aucune · dépense supplémentaire</option>${expenses.map(l=>`<option value="${escapeHtml(l.id)}" ${links[t.key]===l.id?'selected':''}>${escapeHtml(l.label)}</option>`).join('')}</select></label></div>`).join(''):'<p class="budget-empty">Aucune dépense courante saisie pour ce mois.</p>';
-    $b('budget-actual-count').textContent=String(s.transactions.length);
+    $b('budget-transactions').innerHTML=s.transactions.length?s.transactions.map(t=>`<div class="budget-transaction"><div><strong>${escapeHtml(t.description||'Sans libellé')}</strong><span class="budget-row-meta">${new Date(Number(t.date)).toLocaleDateString('fr-FR')}${t.remboursement?' · avoir':''}</span></div><strong class="budget-tx-amount">${euro(t.amount)}</strong><label class="budget-link-label">Remplace une prévision<select data-budget-link="${escapeHtml(t.key)}" aria-label="Rattacher ${escapeHtml(t.description)}"><option value="">Aucune · dépense supplémentaire</option>${expenses.map(l=>`<option value="${escapeHtml(l.id)}" ${links[t.key]===l.id?'selected':''}>${escapeHtml(l.label)}</option>`).join('')}</select></label></div>`).join(''):s.receipts.length?'':'<p class="budget-empty">Aucune dépense courante saisie pour ce mois.</p>';
+    const receipts=$b('budget-receipts');
+    receipts.hidden=!s.receipts.length;
+    receipts.textContent=s.receipts.length ? s.receipts.length+(s.receipts.length===1?' achat ponctuel':' achats ponctuels')+
+      ' · '+euro(s.receipts.reduce((total,row)=>total+row.amount,0))+' · Voir le détail' : '';
+    $b('budget-actual-count').textContent=String(s.payments.length);
     const lineTotal=expenses.reduce((sum,l)=>sum+(Object.hasOwn(s.actualByLine,l.id)?s.actualByLine[l.id]:(l.amount||0)),0);
     const missingLines=expenses.filter(l=>l.amount==null&&!Object.hasOwn(s.actualByLine,l.id)).length;
     $b('budget-lines-total').textContent=euro(lineTotal);
@@ -1399,7 +1424,9 @@ const BudgetModel = (() => {
     $b('depenses-detail-title').focus({preventScroll:true});
     $b('depenses-detail-title').scrollIntoView({block:'start'});
   }
-  $b('budget-open-expenses').addEventListener('click',()=>showMonthlyDetails(budgetMonth));
+  for(const id of ['budget-open-expenses','budget-receipts']){
+    $b(id).addEventListener('click',()=>showMonthlyDetails(budgetMonth));
+  }
   $b('quick-view-expenses').addEventListener('click',e=>{
     quickDialog.close();
     showMonthlyDetails(e.currentTarget.dataset.month);
@@ -1967,94 +1994,56 @@ const BudgetModel = (() => {
   });
 
   // ===== RENDU TABLEAU =====
-  function rendreTableau(items, tbodyId, soldeId, partJasonFn) {
+  function rendreTableau(items, tbodyId, soldeId, splitForRow) {
     const tbody = document.getElementById(tbodyId);
-    if (items.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="empty">Rien pour cette période</td></tr>`;
-      const soldeEl = document.getElementById(soldeId);
-      soldeEl.textContent = '✅ Tout est équilibré';
-      soldeEl.style.color = '#2e6a4d';
-      return { jasonDoit: 0, auroreDoit: 0, totalDepense: 0 };
-    }
-
-    let jasonDoit = 0, auroreDoit = 0, totalDepense = 0, provisionalBalance = false;
-    tbody.innerHTML = '';
-
-    items.forEach(f => {
-      const tr = document.createElement('tr');
-      if (f.paye) tr.classList.add('paye');
-
-      const date = new Date(f.date).toLocaleDateString('fr-FR', {
-        day: '2-digit', month: '2-digit', year: 'numeric'
-      });
-
-      const forecast=!!f.budgetLineId, missingAmount=forecast && f.montant==null;
-      const split = partJasonFn(f);
-      const partJ = typeof split === 'number' ? split : split.partJason;
-      const partA = 1 - partJ;
-      const amountCents = Math.round(Number(f.montant) * 100);
-      if(!f.purchaseId && split.provisional && !f.paye && f.type !== 'pret')provisionalBalance=true;
-      const isPret = f.type === 'pret';
-      const isRemb = !isPret && !!f.remboursement;
-
-      let doitA, montantDu;
-
-      if (isPret) {
-        // Un prêt n'utilise pas le 70/30 : le prêteur récupère le pourcentage choisi.
-        const pct = Math.min(100, Math.max(1, Number(f.pourcentage) || 100)) / 100;
-        montantDu = f.montant * pct;
-
-        if (f.payeur === 'Jason') {
-          doitA = 'Aurore → Jason';
-          if (!f.paye) auroreDoit += montantDu;
-        } else {
-          doitA = 'Jason → Aurore';
-          if (!f.paye) jasonDoit += montantDu;
-        }
-        // Le prêt influe sur le solde entre les deux personnes, mais n'est pas une dépense du foyer.
-      } else {
-        const toJason=(f.payeur==='Jason')!==isRemb;
-        doitA=toJason?'Aurore → Jason':'Jason → Aurore';
-        montantDu=typeof split==='number' ? f.montant*(f.payeur==='Jason'?partA:partJ) :
-          Math.abs(expenseDebtCents(isRemb?-amountCents:amountCents,f.payeur,split))/100;
-        if(!f.purchaseId && !f.paye && !missingAmount){
-          if(toJason)auroreDoit+=montantDu;
-          else jasonDoit+=montantDu;
+    tbody.replaceChildren();
+    if(!items.length)tbody.innerHTML='<tr><td colspan="7" class="empty">Rien pour cette période</td></tr>';
+    const paidBy={Jason:0,Aurore:0};
+    let totalCents=0,net=0,provisionalBalance=false;
+    items.forEach(f=>{
+      const tr=document.createElement('tr');
+      if(f.paye)tr.classList.add('paye');
+      const date=new Date(f.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+      const forecast=!!f.budgetLineId,missingAmount=forecast && f.montant==null;
+      const split=splitForRow(f),partJ=split.partJason,partA=1-partJ;
+      const amountCents=Math.round(Number(f.montant)*100);
+      const isRemb=!!f.remboursement;
+      const signed=isRemb?-amountCents:amountCents;
+      const debt=expenseDebtCents(signed,f.payeur,split);
+      const doitA=(f.payeur==='Jason')!==isRemb?'Aurore → Jason':'Jason → Aurore';
+      if(!missingAmount){
+        totalCents+=signed;
+        if(!forecast && Object.hasOwn(paidBy,f.payeur))paidBy[f.payeur]+=signed;
+        if(!f.paye){
+          net+=debt;
+          provisionalBalance||=!!split.provisional;
         }
       }
-
-      if (!f.purchaseId && !isPret && !missingAmount) totalDepense += isRemb ? -Number(f.montant) : Number(f.montant);
 
       const badgeClass = f.payeur === 'Jason' ? 'jason' : 'aurore';
       const tdDate = document.createElement('td'); tdDate.textContent = forecast?monthName(f.budgetMonth):date;
       const tdPay = document.createElement('td');
-      const pctPret = isPret ? Math.min(100, Math.max(1, Number(f.pourcentage) || 100)) : 100;
-      tdPay.innerHTML = `<span class="badge ${badgeClass}">${isPret ? 'Prêteur : ' : ''}${escapeHtml(f.payeur)}</span>` +
-        (isPret
-          ? `<span class="badge pret">🤝 Prêt ${pctPret.toFixed(pctPret % 1 ? 1 : 0)}%</span>`
-          : (isRemb ? `<span class="badge remb">💶 Remb.</span>` : ''));
+      tdPay.innerHTML='<span class="badge '+badgeClass+'">'+escapeHtml(f.payeur)+'</span>'+
+        (isRemb?'<span class="badge remb">💶 Remb.</span>':'');
       const tdDesc = document.createElement('td');
       tdDesc.innerHTML = escapeHtml(f.description) +
         (forecast?'<span class="comment-line">Prévision du budget</span>':'') +
-        (f.purchaseId?'<span class="comment-line monthly-note">Hors récapitulatif</span>':'') +
-        (isPret ? `<span class="comment-line">🤝 Prêt d'argent · ${pctPret.toFixed(pctPret % 1 ? 1 : 0)}% à rembourser</span>` : '') +
         (f.commentaire ? `<span class="comment-line">💬 ${escapeHtml(f.commentaire)}</span>` : '');
       const tdMont = document.createElement('td');
       if (missingAmount) {
         tdMont.textContent='À compléter';
       } else if (isRemb) {
-        tdMont.innerHTML = `<span class="montant-remb">+${f.montant.toFixed(2)} €</span>`;
+        tdMont.innerHTML='<span class="montant-remb">'+euro(signed)+'</span>';
       } else {
         tdMont.textContent = euro(amountCents);
       }
       const tdDoit = document.createElement('td');
-      if(f.purchaseId)doitA=f.payeur==='Jason'?'Part d’Aurore':'Part de Jason';
-      tdDoit.innerHTML = missingAmount?'À calculer':`${doitA}<br><small><strong>${euro(Math.round(montantDu*100))}</strong></small>`;
-      if(typeof split !== 'number' && !isPret){
+      tdDoit.innerHTML = missingAmount?'À calculer':`${doitA}<br><small><strong>${euro(Math.abs(debt))}</strong></small>`;
+      if(!split.house){
         const detail=document.createElement('small');detail.className='comment-line';
         const source=split.provisional?' · provisoire':split.source==='legacy'?' · anciens salaires':'';
         detail.textContent=`Jason ${percent(partJ)} · Aurore ${percent(partA)}${source}`;
-        detail.title=monthName(tsToMonthISO(f.date))+' — '+splitDescription(split);
+        detail.title=monthName(f.budgetMonth||tsToMonthISO(f.date))+' — '+splitDescription(split);
         tdDoit.appendChild(detail);
       }
       const tdChk = document.createElement('td');
@@ -2100,20 +2089,10 @@ const BudgetModel = (() => {
       tbody.appendChild(tr);
     });
 
-    const net = Math.round((auroreDoit - jasonDoit) * 100) / 100;
-    const soldeEl = document.getElementById(soldeId);
-    if (Math.abs(net) < 0.01) {
-      soldeEl.textContent = '✅ Tout est équilibré';
-      soldeEl.style.color = '#2e6a4d';
-    } else if (net > 0) {
-      soldeEl.textContent = `Aurore doit ${net.toFixed(2)} € à Jason`;
-      soldeEl.style.color = '#426452';
-    } else {
-      soldeEl.textContent = `Jason doit ${(-net).toFixed(2)} € à Aurore`;
-      soldeEl.style.color = '#92652c';
-    }
-    if(provisionalBalance)soldeEl.textContent='Estimation provisoire · '+soldeEl.textContent;
-    return { jasonDoit, auroreDoit, totalDepense };
+    const soldeEl=document.getElementById(soldeId);
+    soldeEl.textContent=(provisionalBalance?'Estimation provisoire · ':'')+transferLabel(net);
+    soldeEl.style.color=net<0?'#79580e':'#2e6046';
+    return {totalCents,paidBy};
   }
 
   // ===== ÉCOUTES TEMPS RÉEL =====
@@ -2140,13 +2119,22 @@ const BudgetModel = (() => {
         .filter(f => Number.isFinite(f.montant));
       items.sort((a, b) => b.date - a.date);
       const factures = items.filter(item => item.type !== 'pret');
-      rendreTableau(factures, 'tbody-factures', 'solde-factures', () => 0.70);
+      const stats=rendreTableau(factures,'tbody-factures','solde-factures',()=>houseSplit);
+      $b('total-factures').textContent=euro(stats.totalCents);
+      $b('factures-jason').textContent=euro(stats.paidBy.Jason);
+      $b('factures-aurore').textContent=euro(stats.paidBy.Aurore);
+      $b('factures-payers').hidden=!factures.length;
       indexInvoiceRows(factures);
       rendrePrets();
     }, () => {
       if (!isCurrent()) return;
       houseInvoicesLoaded = false;
       houseInvoicesFailed = true;
+      $b('total-factures').textContent='—';
+      $b('solde-factures').textContent='Factures indisponibles. Vérifie la connexion.';
+      $b('factures-payers').hidden=true;
+      $b('tbody-factures').replaceChildren();
+      invoiceRows=[];
       renderHouseCost();
     });
 
@@ -2344,23 +2332,15 @@ const BudgetModel = (() => {
     const splitForMonth=month=>{if(!splits.has(month))splits.set(month,expenseSplit(month));return splits.get(month);};
     const itemMonth=f=>f.budgetMonth||tsToMonthISO(f.date);
     const stats = rendreTableau(items, 'tbody-depenses', 'solde-depenses', f=>splitForMonth(itemMonth(f)));
-    renderOpenMonths(items.filter(row=>!row.purchaseId),itemMonth,splitForMonth);
+    renderOpenMonths(items,itemMonth,splitForMonth);
     document.getElementById('depenses-budget-note').textContent='';
     renderBudget();
-    const paidBy={Jason:0,Aurore:0};
-    let detailCents=0;
-    for(const row of items){
-      if(row.montant==null)continue;
-      const amount=Math.round(row.montant*100)*(row.remboursement?-1:1);
-      detailCents+=amount;
-      if(!row.budgetLineId && Object.hasOwn(paidBy,row.payeur))paidBy[row.payeur]+=amount;
-    }
-    $b('monthly-jason').textContent=euro(paidBy.Jason);
-    $b('monthly-aurore').textContent=euro(paidBy.Aurore);
+    $b('monthly-jason').textContent=euro(stats.paidBy.Jason);
+    $b('monthly-aurore').textContent=euro(stats.paidBy.Aurore);
     $b('monthly-payers').hidden=!items.some(row=>!row.budgetLineId);
-    $b('depenses-bottom-total').textContent=euro(detailCents);
+    $b('depenses-bottom-total').textContent=euro(stats.totalCents);
     $b('depenses-bottom-total-label').textContent=items.some(row=>row.budgetLineId)?'Total du détail, prévisions incluses':'Total du détail';
-    document.getElementById('total-mois').textContent='Total des dépenses : '+euro(Math.round(stats.totalDepense*100));
+    $b('total-mois').textContent='Total des dépenses · '+euro(stats.totalCents);
   }
 
 

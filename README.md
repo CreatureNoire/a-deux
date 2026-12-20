@@ -6,7 +6,9 @@ Application de budget pour Jason et Aurore : budget mensuel, factures maison, d�
 
 ## Récapitulatifs et règlements
 
-Dans la version 1.2.3, les achats ponctuels du widget et de la saisie rapide apparaissent dans **Dépenses mensuelles → Détail des dépenses**, avec la date et le payeur. Ils comptent dans le détail du mois et les montants avancés par chacun. Ils restent en dehors des prévisions, du récapitulatif et de son solde. Depuis **Le budget du mois**, le bouton **Voir le détail des dépenses mensuelles** ouvre le mois affiché.
+Depuis la version 1.2.4, **Budget** ajoute une dépense ponctuelle dans le détail, les totaux du mois et le calcul des remboursements. La répartition s’appuie sur les salaires du mois de la dépense. Les achats du widget et de la saisie rapide ne créent aucune charge récurrente. **Facture** alimente le récapitulatif des factures maison, à 70 % pour Jason et 30 % pour Aurore, indépendamment des salaires.
+
+Le payeur est la personne qui a avancé le montant. Cocher « Payé » indique que la part de l’autre a été remboursée. La dépense reste dans les totaux et seule sa contribution au solde disparaît. Chaque opération est répartie en centimes en arrondissant la part de Jason puis en attribuant le reste à Aurore. Les avoirs inversent le sens du remboursement. Le total des factures couvre toutes les dates, sans les prêts.
 
 L’application reconnaît les anciennes saisies par l’identifiant commun de la dépense, de la ligne du mois et de leur lien. La lecture ne modifie aucune donnée. Les associations manuelles et les autres mois des séries récurrentes sont conservés.
 

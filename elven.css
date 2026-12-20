@@ -198,12 +198,14 @@ body { background-color:#081c17; }
 #app-content .monthly-link:hover { background:#294f3b; }
 #depenses-detail-title { scroll-margin-block-start:1.5rem; }
 #depenses-detail-period { color:#d5ddc8; font-size:.88rem; }
-#monthly-payers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin:.7rem 0; }
+#monthly-payers, #factures-payers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin:.7rem 0; }
 .monthly-person { border:1px solid; padding:.75rem 1rem; border-radius:16px 5px; font-size:.8rem; }
 .monthly-person strong { display:block; font:650 1.26rem/1.3 var(--heading); overflow-wrap:anywhere; margin-top:.16rem; }
 .monthly-person.jason { background:linear-gradient(140deg,#284f39,#163c2f); color:#f7f3e5; border-color:#74916c; }
 .monthly-person.aurore { background:linear-gradient(140deg,#ecddb4,#d6bd80); color:#493b20; border-color:#bca16b; }
-#app-content #depenses-detail .monthly-note { color:#526850; font-size:.76rem; }
+#app-content #factures-recap-body { padding-top:.5rem; }
+#app-content .settlement-help { color:#55644e; font-size:.82rem; margin-top:.5rem; }
+#app-content #budget-receipts { margin-top:.8rem; color:#274b38; background:#f3f1e4; border-color:#c7c5aa; }
 #app-content #quick-view-expenses { width:100%; margin:.35rem 0; }
 @media (max-width: 44rem) {
   #app-content #depenses-detail .table-wrap { background:none; border:none; border-radius:0; }

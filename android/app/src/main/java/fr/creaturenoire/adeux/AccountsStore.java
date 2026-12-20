@@ -64,7 +64,7 @@ public final class AccountsStore {
                 request.put("description", text).put("montant", cents / 100.0)
                         .put("paye", false).put("remboursement", false);
             } else {
-                // Une saisie du budget est ponctuelle et ne crée aucune dette entre les payeurs.
+                // A-deux répartit cet achat ponctuel selon les salaires du mois, sans créer de charge récurrente.
                 request.put("label", text).put("kind", "expense").put("amount", cents)
                         .put("frequency", "once").put("active", true).put("budgetOnly", true);
             }

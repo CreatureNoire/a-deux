@@ -92,7 +92,7 @@
   <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
 </div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.3</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.4</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -228,6 +228,7 @@
     <details class="budget-panel budget-transactions-panel">
       <summary><span>Dépenses courantes déjà saisies <span id="budget-actual-count" class="budget-badge">0</span></span><span class="budget-disclosure" aria-hidden="true">+</span></summary>
       <p class="budget-help">Les dépenses courantes du mois sont reprises automatiquement. Les factures de travaux restent hors de ce budget. Associe-les à une ligne prévue pour éviter de compter deux fois la même dépense.</p>
+      <button type="button" class="budget-secondary" id="budget-receipts" hidden></button>
       <div id="budget-transactions"></div><div class="list-total" role="status"><span>Total des dépenses courantes</span><strong id="budget-current-total">0,00 €</strong></div>
     </details>
 
@@ -279,9 +280,22 @@
       </div>
     </div>
 
-    <div class="bilan">
-      <p class="solde" id="solde-factures">✅ Tout est équilibré</p>
-    </div>
+    <section class="bilan" id="factures-recap" aria-labelledby="factures-recap-title">
+      <div class="recap-heading">
+        <h3 id="factures-recap-title">Récapitulatif des factures</h3>
+        <button type="button" class="recap-toggle" data-recap-toggle="le récapitulatif des factures" aria-expanded="true" aria-controls="factures-recap-body">Réduire</button>
+      </div>
+      <div id="factures-recap-body">
+        <p class="solde" id="solde-factures" role="status">Chargement des factures…</p>
+        <div id="factures-payers" hidden>
+          <div class="monthly-person jason">Jason a payé<strong id="factures-jason">—</strong></div>
+          <div class="monthly-person aurore">Aurore a payé<strong id="factures-aurore">—</strong></div>
+        </div>
+        <div class="list-total" role="status"><span>Total des factures</span><strong id="total-factures">—</strong></div>
+        <p class="settlement-help">Toutes dates confondues, avoirs déduits. Jason prend en charge 70 % et Aurore 30 %.</p>
+        <p class="settlement-help">Coche « Payé » quand l’autre a remboursé sa part. Le montant reste dans le total.</p>
+      </div>
+    </section>
 
     <div class="house-list-tools" role="group" aria-label="Factures maison">
         <input type="search" id="invoice-search" placeholder="Rechercher…" aria-label="Rechercher dans les factures maison" aria-controls="tbody-factures" autocomplete="off">
@@ -470,7 +484,7 @@
 
 
   <!-- ============== ONGLET DÉPENSES (prorata salaires) ============== -->
-  <div class="tab-content" id="tab-depenses"><header class="section-intro"><h2>Dépenses mensuelles</h2><p>Retrouve les achats du widget dans le détail, avec la personne qui a payé.</p></header>
+  <div class="tab-content" id="tab-depenses"><header class="section-intro"><h2>Dépenses mensuelles</h2><p>Les dépenses, y compris celles du widget, sont réparties selon les salaires du mois de l’achat.</p></header>
 
     <section class="salaires-box" id="depenses-salary-panel" aria-labelledby="depenses-salary-heading">
       <h3 id="depenses-salary-heading">Salaires du mois</h3>
@@ -493,6 +507,7 @@
       <div id="depenses-recap-body">
       <p class="solde" id="solde-depenses" role="status">✅ Tout est équilibré</p>
       <p id="total-mois"></p>
+      <p class="settlement-help">Coche « Payé » quand l’autre a remboursé sa part. La dépense reste dans le total.</p>
       <section id="depenses-open-months" aria-labelledby="depenses-open-months-title" hidden>
         <h4 id="depenses-open-months-title">Mois restant à régler</h4>
         <ul id="depenses-open-months-list"></ul>

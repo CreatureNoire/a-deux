@@ -1,5 +1,5 @@
 // Changer la révision à chaque publication de nouveaux fichiers de l’application.
-const revision = '11-monthly';
+const revision = '12-settlements';
 const scope = self.registration.scope;
 const cachePrefix = 'a-deux:static:' + encodeURIComponent(scope) + ':';
 const cacheName = cachePrefix + revision;
@@ -76,6 +76,6 @@ self.addEventListener('fetch', event => {
 // Metadata describes this downloaded shell, never a remembered browser flag.
 self.addEventListener('message', event => {
   if (event.data?.type === 'A_DEUX_GET_RELEASE' && event.ports[0]) {
-    event.ports[0].postMessage({ type: 'A_DEUX_RELEASE', version: '1.2.3', revision });
+    event.ports[0].postMessage({ type: 'A_DEUX_RELEASE', version: '1.2.4', revision });
   }
 });
