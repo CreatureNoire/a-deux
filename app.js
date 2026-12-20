@@ -184,7 +184,16 @@ async function bootAccounts(local = false, credentials = null) {
       list.appendChild(row);
     });
   }
-  function openTabSettings(){tabDraft=tabPreferences.map(t=>({...t}));renderTabDraft();tabSettings.hidden=false;tabSettingsToggle.setAttribute('aria-expanded','true');tabPreferenceMessage(tabPrefsTransient?'Le navigateur bloque la sauvegarde des réglages. Les changements resteront valables pour cette session.':'');tabSettings.querySelector('input')?.focus();tabSettings.scrollIntoView?.({behavior:'smooth',block:'start'});}
+  function openTabSettings(){
+    tabDraft=tabPreferences.map(t=>({...t}));
+    renderTabDraft();
+    tabSettings.hidden=false;
+    tabSettingsToggle.setAttribute('aria-expanded','true');
+    tabPreferenceMessage(tabPrefsTransient?'Le navigateur bloque la sauvegarde des réglages. Les changements resteront valables pour cette session.':'');
+    tabSettings.focus({preventScroll:true});
+    const bounds=document.getElementById('tab-settings-title').getBoundingClientRect();
+    if(bounds.top<0 || bounds.bottom>window.innerHeight)tabSettings.scrollIntoView({block:'start'});
+  }
   function closeTabSettings(){tabSettings.hidden=true;tabSettingsToggle.setAttribute('aria-expanded','false');tabSettingsToggle.focus();}
   tabSettingsToggle.addEventListener('click',()=>{if(tabSettings.hidden)openTabSettings();else closeTabSettings();});
   document.getElementById('tab-settings-close').addEventListener('click',closeTabSettings);
@@ -196,7 +205,10 @@ async function bootAccounts(local = false, credentials = null) {
     const id=button.closest('[data-tab-setting]').dataset.tabSetting,index=tabDraft.findIndex(t=>t.id===id),next=index+(button.dataset.tabMove==='up'?-1:1);
     if(next<0||next>=tabDraft.length)return;
     [tabDraft[index],tabDraft[next]]=[tabDraft[next],tabDraft[index]];renderTabDraft();
-    const row=document.querySelector('[data-tab-setting="'+id+'"]');const moved=row.querySelector('[data-tab-move="'+button.dataset.tabMove+'"]');(moved.disabled?row.querySelector('input'):moved).focus();tabPreferenceMessage('Nouvel ordre préparé. Clique sur Enregistrer pour l’appliquer.');
+    const row=document.querySelector('[data-tab-setting="'+id+'"]');
+    const moved=row.querySelector('[data-tab-move="'+button.dataset.tabMove+'"]');
+    (moved.disabled?row.querySelector('[data-tab-move]:enabled'):moved).focus();
+    tabPreferenceMessage('Nouvel ordre préparé. Clique sur Enregistrer pour l’appliquer.');
   });
   document.getElementById('tab-settings-reset').addEventListener('click',()=>{tabDraft=tabDefaults.map(t=>({...t}));renderTabDraft();tabPreferenceMessage('Noms et ordre d’origine préparés. Clique sur Enregistrer pour les appliquer.');});
   document.getElementById('tab-settings-form').addEventListener('submit',e=>{

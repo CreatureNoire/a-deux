@@ -1,6 +1,6 @@
 /* Installation sharing and explicit application updates. No account data is stored here. */
 (() => {
-  const pageRelease = Object.freeze({ version: '1.2.5', revision: '13-forecast' });
+  const pageRelease = Object.freeze({ version: '1.2.6', revision: '14-options' });
   const installURL = 'https://creaturenoire.github.io/a-deux/?installer=1';
   let registrationPromise;
   let available = null;

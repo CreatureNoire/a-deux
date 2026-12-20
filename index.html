@@ -83,16 +83,10 @@
   </div>
 
 <p id="session-note" role="status"></p>
-<section id="tab-settings-panel" class="tab-settings-panel" hidden aria-labelledby="tab-settings-title">
+<section id="tab-settings-panel" class="tab-settings-panel" tabindex="-1" hidden aria-labelledby="tab-settings-title">
   <div class="tab-settings-heading"><h2 id="tab-settings-title">Options</h2><button type="button" id="tab-settings-close" aria-label="Fermer les réglages">×</button></div>
-<div class="app-resources">
-  <button type="button" class="install-app" data-install>Application sur l’écran d’accueil</button>
-  <button type="button" class="install-app" data-share-install aria-haspopup="dialog">QR code d’installation</button>
-  <a class="widget-guide-link" href="./widget-android.html">Ajouter le widget Android</a>
-  <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
-</div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.5</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.6</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -103,6 +97,12 @@
     <p class="app-update-note">Pour le widget, ouvre le fichier téléchargé et confirme la mise à jour sur ton téléphone.</p>
     <details class="app-icon-help"><summary>L’icône de mon téléphone n’a pas changé</summary><p>Le bouton met à jour le contenu d’A-deux. Android gère séparément l’icône de l’application installée. Ouvre A-deux et accepte le changement d’icône si Chrome le propose.</p><p>Si l’ancienne icône reste affichée, branche ton téléphone et active le Wi-Fi. Dans Chrome, saisis <code>chrome://webapks</code>, puis touche <strong>Update</strong> pour A-deux. Ouvre ensuite A-deux et referme l’application.</p></details>
   </section>
+<div class="app-resources">
+  <button type="button" class="install-app" data-install>Application sur l’écran d’accueil</button>
+  <button type="button" class="install-app" data-share-install aria-haspopup="dialog">QR code d’installation</button>
+  <a class="widget-guide-link" href="./widget-android.html">Ajouter le widget Android</a>
+  <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
+</div>
   <h3>Onglets</h3>
   <p>Change les noms et utilise les flèches pour choisir leur ordre. Les réglages sont conservés sur cet appareil.</p>
   <form id="tab-settings-form" novalidate>
