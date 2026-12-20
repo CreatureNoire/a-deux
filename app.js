@@ -90,6 +90,23 @@ async function bootAccounts(local = false, credentials = null) {
 
   let facturesCache = {};
   let depensesCache = {};
+  let rawExpenses = {}, rawBudget = {};
+  let expenseReadFailed=false, budgetReadFailed=false;
+  function accountWaitMessage(){
+    return expenseReadFailed || budgetReadFailed ?
+      'Récapitulatif indisponible. Vérifie l’accès au budget et aux dépenses.' :
+      'Chargement du budget et des dépenses…';
+  }
+  // Les anciennes valeurs texte « false » et « 0 » ne sont pas des règlements.
+  function paymentRecords(data) {
+    const records = {};
+    for (const [id,item] of Object.entries(data || {})) {
+      if (!item || typeof item !== 'object') continue;
+      const paid = item.paye;
+      records[id] = {...item, paye:paid === true || paid === 1 || paid === 'true' || paid === '1'};
+    }
+    return records;
+  }
   let depensesLoaded = false, individualPaidBusy = false;
   let libellesFacturesCache = {};
   let libellesDepensesCache = {};
@@ -196,6 +213,22 @@ async function bootAccounts(local = false, credentials = null) {
     tabPreferenceMessage(tabPrefsTransient?'Réglages appliqués pour cette session. Le navigateur empêche leur sauvegarde.':'Réglages enregistrés sur cet appareil.');
   });
   applyTabPreferences();
+
+  // Mémoriser seulement l'affichage sur cet appareil, indépendamment des comptes.
+  function setRecapOpen(button, open, persist=true) {
+    const target=button.getAttribute('aria-controls');
+    document.getElementById(target).hidden=!open;
+    button.setAttribute('aria-expanded',String(open));
+    button.textContent=open?'Réduire':'Afficher';
+    button.setAttribute('aria-label',button.textContent+' '+button.dataset.recapToggle);
+    if(persist)try{localStorage.setItem('a-deux:reduit:'+target,open?'0':'1');}catch{}
+  }
+  for(const button of appContent.querySelectorAll('[data-recap-toggle]')){
+    let open=true;
+    try{open=localStorage.getItem('a-deux:reduit:'+button.getAttribute('aria-controls'))!=='1';}catch{}
+    setRecapOpen(button,open,false);
+    button.addEventListener('click',()=>setRecapOpen(button,button.getAttribute('aria-expanded')!=='true'));
+  }
 
   // ===== ONGLETS =====
   document.querySelectorAll('.tab').forEach(btn => {
@@ -388,6 +421,41 @@ const BudgetModel = (() => {
 
   const budgetRef=ref(db,'budgetMensuel');
   let budgetCache={}, budgetMonth=todayMonthISO(), unsubBudget=null, budgetLoaded=false, budgetBusy=false, editingBudget=null;
+  // L'ancien widget et l'ancienne saisie rapide créaient une ligne et une dépense
+  // liées par le même identifiant. Les lire comme un seul achat, sans écrire en base.
+  function refreshAccountViews() {
+    depensesCache = individualPaidReady() ? {...rawExpenses} : {};
+    budgetCache = rawBudget;
+    if (!individualPaidReady()) return;
+    const months = {...rawBudget.months};
+    for (const [month,period] of Object.entries(months)) {
+      if (!BudgetModel.validMonth(month) || !period?.links) continue;
+      const links = Object.entries(period.links);
+      const counts = new Map();
+      for (const [,id] of links) counts.set(id,(counts.get(id)||0)+1);
+      let view;
+      for (const [key,id] of links) {
+        if (typeof id !== 'string' || !id.startsWith('b_') || key !== 'depenses~'+id || counts.get(id)!==1) continue;
+        const line = period.lines?.[id], expense = depensesCache[id];
+        if (!line || line.kind !== 'expense' || line.frequency !== 'once' || line.active !== true ||
+            line.budgetOnly || rawBudget.templates?.[id] || rawBudget.autoBudget?.[id] || period.overrides?.[id] ||
+            !expense || expense.type === 'pret' || expense.remboursement || !['Jason','Aurore'].includes(expense.payeur) ||
+            tsToMonthISO(Number(expense.date)) !== month) continue;
+        const cents = Math.round(Number(expense.montant)*100);
+        if (!Number.isSafeInteger(cents) || cents<=0) continue;
+        if (!view) {
+          view = {...period, lines:{...period.lines}, links:{...period.links}};
+          months[month] = view;
+        }
+        // Comme avant, le montant effectivement saisi remplace le montant prévu.
+        view.lines[id] = {...BudgetModel.purchase(line.label || expense.description, cents, expense.payeur,
+          Number(expense.date), expense.commentaire), legacyPair:true};
+        delete view.links[key];
+        delete depensesCache[id];
+      }
+    }
+    budgetCache = {...rawBudget, months};
+  }
   const $b=id=>document.getElementById(id);
   const euro=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((c||0)/100);
   // Solde signé en centimes : positif quand Aurore rembourse Jason.
@@ -444,12 +512,41 @@ const BudgetModel = (() => {
     status.textContent=text;
     status.classList.toggle('is-error',error);
   }
-  async function budgetWrite(patch,message,notify=budgetMessage){
+  async function budgetWrite(patch,message,notify=budgetMessage,target=budgetRef){
     if(!budgetLoaded || budgetBusy){notify(budgetBusy?'Enregistrement en cours…':'Les données du budget ne sont pas encore disponibles.',true);return false;}
     budgetBusy=true;
-    try{await update(budgetRef,patch);notify(store.memoryOnly?'Modifications conservées pour cette session. Exporte-les avant de fermer.':message||'Modifications enregistrées.');return true;}
+    try{await update(target,patch);notify(store.memoryOnly?'Modifications conservées pour cette session. Exporte-les avant de fermer.':message||'Modifications enregistrées.');return true;}
     catch(e){notify('Enregistrement impossible. Tes valeurs restent affichées. Vérifie la connexion et les autorisations Firebase.',true);return false;}
     finally{budgetBusy=false;}
+  }
+  // Un changement explicite d'une ancienne saisie doit garder ses trois chemins
+  // synchronisés, même en cas de déplacement. Le pointage original reste intact.
+  async function saveLegacyPair(line, nextMonth, purchase, message) {
+    const {id} = line;
+    const current = BudgetModel.lines(budgetCache,budgetMonth).find(l=>l.id===id);
+    if (!depensesLoaded || !current?.legacyPair ||
+        ['amount','label','date','payeur','commentaire'].some(k=>current[k]!==line[k])) {
+      budgetMessage('Cette ligne a changé. Ferme puis rouvre sa fiche.',true);
+      return false;
+    }
+    const before = 'budgetMensuel/'+bMonthPath(), key = '/links/depenses~'+id;
+    const patch = {};
+    if (!purchase || nextMonth!==budgetMonth) {
+      patch[before+'/lines/'+id]=null;
+      patch[before+key]=null;
+    }
+    if (!purchase) patch['depenses/'+id]=null;
+    else {
+      const after='budgetMensuel/months/'+nextMonth;
+      const original=rawBudget.months[budgetMonth].lines[id];
+      patch[after+'/lines/'+id]={...original,label:purchase.label,amount:purchase.amount};
+      patch[after+key]=id;
+      for (const [field,value] of Object.entries({description:purchase.label, montant:purchase.amount/100,
+             payeur:purchase.payeur, date:purchase.date, commentaire:purchase.commentaire||null})) {
+        patch['depenses/'+id+'/'+field]=value;
+      }
+    }
+    return budgetWrite(patch,message,budgetMessage,ref(db));
   }
   function amountInput(id){const value=$b(id).value.trim();if(value==='')return null;const n=Number(value);if(!Number.isFinite(n)||n<0||n>100000000)throw Error('Indique un montant positif ou nul, avec au plus deux décimales.');return Math.round(n*100);}
   function renderExpenseSalary(){
@@ -478,24 +575,36 @@ const BudgetModel = (() => {
   function renderIndividualPaid(){
     const ready=individualPaidReady();
     const disabled=!ready || individualPaidBusy;
-    const filterButton=$b('depenses-paid-check');
-    filterButton.textContent=moisFiltre?'Tout marquer payé pour '+monthName(moisFiltre):'Tout marquer payé pour tous les mois';
-    filterButton.disabled=disabled || !paidRowsFor(moisFiltre).some(row=>!row.paye && canMarkIndividualPaid(row));
+    const rows=disabled ? [] : paidRowsFor(moisFiltre);
+    const paid=rows.filter(row=>row.paye).length;
+    const period=moisFiltre ? monthName(moisFiltre) : 'tous les mois';
+    const check=$b('depenses-paid-check'), uncheck=$b('depenses-paid-uncheck');
+    check.disabled=disabled || !rows.some(row=>!row.paye && canMarkIndividualPaid(row));
+    check.textContent=moisFiltre?'Tout marquer payé':'Tout marquer payé pour tous les mois';
+    uncheck.disabled=disabled || !moisFiltre || !paid;
+    $b('depenses-paid-count').textContent=ready && !individualPaidBusy
+      ? period+' · '+paid+(paid>1?' lignes cochées':' ligne cochée')+' sur '+rows.length : '';
+    $b('depenses-paid-hint').hidden=!!moisFiltre;
   }
-  async function markPeriodPaid(month){
-    if(individualPaidBusy || !individualPaidReady())return;
-    const rows=paidRowsFor(month).filter(row=>!row.paye && canMarkIndividualPaid(row));
+  async function markPeriodPaid(month,paid){
+    if(individualPaidBusy || !individualPaidReady() || (!paid && !month))return;
+    const rows=paidRowsFor(month).filter(row=>row.paye!==paid && canMarkIndividualPaid(row));
+    if(!rows.length)return;
     const periodLabel=month?monthName(month):'tous les mois';
     const status=$b('depenses-paid-status');
+    const countLabel=rows.length+(rows.length===1?' ligne':' lignes');
+    const question=(paid?'Tout marquer payé pour ':'Tout décocher pour ')+periodLabel+' ?';
+    if(!confirm(question+'\n\n'+countLabel+' · Le solde entre Jason et Aurore sera recalculé. Aucun montant ne sera supprimé.'))return;
     status.classList.remove('is-error');
+    status.textContent='Enregistrement en cours…';
     try{
-      const write=writeIndividualPaid(rows);
+      const write=writeIndividualPaid(rows,paid);
       renderIndividualPaid();
       const count=await write;
       if(!isCurrent())return;
-      const noun=count===1?'dépense marquée':'dépenses marquées';
-      status.textContent=count?count+' '+noun+' comme payée'+(count>1?'s':'')+' · '+periodLabel+'.':'Les dépenses sont déjà à jour.';
-      if(store.memoryOnly)status.textContent+=' Session temporaire : exporte tes données avant de fermer.';
+      const noun=count===1?' ligne ':' lignes ';
+      status.textContent=count?count+noun+(paid?'cochée':'décochée')+(count>1?'s':'')+' · '+periodLabel+'.':'Les dépenses sont déjà à jour.';
+      if(store.memoryOnly)status.textContent+=' Session temporaire. Exporte tes données avant de fermer.';
     }catch(error){
       if(!isCurrent())return;
       status.classList.add('is-error');
@@ -504,15 +613,21 @@ const BudgetModel = (() => {
       if(isCurrent())renderIndividualPaid();
     }
   }
-  $b('depenses-paid-check').addEventListener('click',()=>markPeriodPaid(moisFiltre));
+  $b('depenses-paid-check').addEventListener('click',()=>markPeriodPaid(moisFiltre,true));
+  $b('depenses-paid-uncheck').addEventListener('click',()=>markPeriodPaid(moisFiltre,false));
   function renderBudget(){
     renderIndividualPaid();
-    if(!budgetLoaded)return;
-    const s=BudgetModel.summary(budgetCache,budgetMonth,depensesCache);
-    renderMonthlyTransfer(s);
     $b('budget-month').value=budgetMonth;
     $b('budget-month-title').textContent=monthName(budgetMonth);
     renderBulkControl();
+    if(!individualPaidReady()){
+      for(const id of ['budget-summary','budget-expense-list','budget-income-list','budget-transactions','budget-transfer-note'])$b(id).replaceChildren();
+      for(const id of ['budget-lines-total','budget-current-total','budget-actual-count'])$b(id).textContent='—';
+      $b('budget-transfer-balance').textContent=accountWaitMessage();
+      return;
+    }
+    const s=BudgetModel.summary(budgetCache,budgetMonth,depensesCache);
+    renderMonthlyTransfer(s);
     const metrics=[['Revenus',s.income,'Salaires et autres rentrées','income'],['Dépenses du mois',s.expenses,`${euro(s.actual)} saisies + ${euro(s.planned)} encore prévues`,'actual'],['Reste estimé',s.remaining,'Revenus − dépenses de ce budget',s.remaining<0?'negative':'remaining']];
     $b('budget-summary').innerHTML=metrics.map(([name,value,note,kind])=>`<div class="budget-metric ${kind}"><span class="budget-metric-label">${name}</span><strong>${euro(value)}</strong><small>${note}</small></div>`).join('');
     for(const kind of ['income','expense']){
@@ -860,7 +975,26 @@ const BudgetModel = (() => {
 
   function listenBudget(){
     if(unsubBudget)return;
-    unsubBudget=onValue(budgetRef,snap=>{if(!isCurrent())return;budgetCache=snap.val()||{};budgetLoaded=true;renderHouseCost();rendreDepenses();rendrePrets();},()=>{if(!isCurrent())return;budgetLoaded=false;renderHouseCost();rendreDepenses();salaryMessage('Salaires inaccessibles. Vérifie la connexion et les autorisations du compte.',true);budgetMessage('Budget non accessible. Les autorisations de la base Realtime Database doivent aussi couvrir « budgetMensuel ».',true);});
+    unsubBudget=onValue(budgetRef,snap=>{
+      if(!isCurrent())return;
+      rawBudget=snap.val()||{};
+      budgetReadFailed=false;
+      budgetLoaded=true;
+      refreshAccountViews();
+      renderHouseCost();
+      rendreDepenses();
+      rendrePrets();
+    },()=>{
+      if(!isCurrent())return;
+      rawBudget={};
+      budgetReadFailed=true;
+      budgetLoaded=false;
+      refreshAccountViews();
+      renderHouseCost();
+      rendreDepenses();
+      salaryMessage('Salaires inaccessibles. Vérifie la connexion et les autorisations du compte.',true);
+      budgetMessage('Budget non accessible. Les autorisations de la base Realtime Database doivent aussi couvrir « budgetMensuel ».',true);
+    });
   }
   function markSalaryDirty(){salaryDirty=true;salaryMessage('Modifications à enregistrer pour '+monthName(salaryMonth)+'.');}
   for(const p of ['jason','aurore'])$b('budget-salary-'+p).addEventListener('input',markSalaryDirty);
@@ -890,7 +1024,7 @@ const BudgetModel = (() => {
   function renderBulkControl(){
     const select=$b('budget-bulk-scope'), button=$b('budget-bulk-check');
     select.options[0].textContent=monthName(budgetMonth);
-    const targets=budgetLoaded?bulkCandidates():[];
+    const targets=individualPaidReady()?bulkCandidates():[];
     button.disabled=targets.length===0;
     const period=select.value==='all'?'tous les mois':monthName(budgetMonth);
     button.setAttribute('aria-label','Activer la reprise mensuelle pour '+period);
@@ -906,7 +1040,7 @@ const BudgetModel = (() => {
     $b('budget-bulk-check').focus();
   });
   $b('budget-bulk-check').addEventListener('click',()=>{
-    if(!budgetLoaded||budgetBusy)return;
+    if(!individualPaidReady()||budgetBusy)return;
     const candidates=bulkCandidates();
     if(!$b('budget-editor').hidden){
       $b('budget-editor-status').textContent='Enregistre ou annule ta saisie avant d’activer la reprise mensuelle.';
@@ -1010,6 +1144,7 @@ const BudgetModel = (() => {
     $b('budget-scope').checked=false;
     $b('budget-delete-line').hidden=!line;
     $b('budget-editor-status').textContent='';
+    if(!line || line.kind==='expense')setRecapOpen($b('budget-lines-toggle'),true);
     $b('budget-editor').hidden=false;editorHelp();
     $b('budget-editor').scrollIntoView?.({behavior:'smooth',block:'center'});
     $b(requestedChoice===true?'budget-start':requestedChoice===false?'budget-save-line':'budget-label').focus();
@@ -1040,7 +1175,7 @@ const BudgetModel = (() => {
     try{
       if(editingBudget){
         const current=BudgetModel.lines(budgetCache,budgetMonth).find(l=>l.id===editingBudget.id);
-        if(!current || current.budgetOnly!==editingBudget.budgetOnly ||
+        if(!current || current.budgetOnly!==editingBudget.budgetOnly || current.legacyPair!==editingBudget.legacyPair ||
           (current.budgetOnly && (current.date!==editingBudget.date || current.payeur!==editingBudget.payeur || current.commentaire!==editingBudget.commentaire)) ||
           current.recurring!==editingBudget.recurring || !sameBudgetChoice(current.autoBudget,editingBudget.autoBudget) || current.label!==editingBudget.label || current.amount!==editingBudget.amount)throw Error('Cette ligne a changé depuis son ouverture. Annule puis rouvre-la pour partir de la dernière version.');
       }
@@ -1057,12 +1192,15 @@ const BudgetModel = (() => {
             !['Jason','Aurore'].includes(payer) || note.length>2000 || !(amount>0))throw Error('Vérifie la date, le payeur et le montant de cette dépense.');
         const month=date.slice(0,7), patch={};
         if(month!==budgetMonth){
-          if(budgetCache.months?.[month]?.lines?.[id])throw Error('Cette ligne existe déjà dans le mois choisi.');
+          if(budgetCache.months?.[month]?.lines?.[id] || budgetCache.months?.[month]?.links?.['depenses~'+id])throw Error('Cette ligne existe déjà dans le mois choisi.');
           patch[bMonthPath()+'/lines/'+id]=null;
         }
         const timestamp=tsToDateISO(editingBudget.date)===date?editingBudget.date:dateISOtoTimestamp(date);
-        patch['months/'+month+'/lines/'+id]=BudgetModel.purchase(label,amount,payer,timestamp,note);
-        if(await budgetWrite(patch,'Dépense enregistrée dans le budget de '+monthName(month)+'.')){
+        const purchase=BudgetModel.purchase(label,amount,payer,timestamp,note);
+        const message='Dépense enregistrée dans le budget de '+monthName(month)+'.';
+        patch['months/'+month+'/lines/'+id]=purchase;
+        const saved=editingBudget.legacyPair ? await saveLegacyPair(editingBudget,month,purchase,message) : await budgetWrite(patch,message);
+        if(saved){
           $b('budget-editor').hidden=true;
           editingBudget=null;
           $b('budget-add').focus();
@@ -1105,6 +1243,10 @@ const BudgetModel = (() => {
     const question=cancelSource?'Supprimer cette ligne et annuler sa reprise programmée pour '+monthName(l.autoBudget.start)+' ?':
       onward?'Arrêter cette ligne à partir de ce mois ? Les mois antérieurs sont conservés.':'Retirer cette ligne uniquement pour ce mois ?';
     if(!confirm(question))return;
+    if(l.legacyPair){
+      if(await saveLegacyPair(l,null,null,'Ligne retirée.')){$b('budget-editor').hidden=true;editingBudget=null;}
+      return;
+    }
     const patch={};
     if(l.autoBudget?.enabled && (onward||cancelSource)){
       Object.assign(patch,BudgetModel.autoBudgetPatch(budgetCache,budgetMonth,l,{enabled:false,start:budgetMonth,payeur:null}));
@@ -1204,7 +1346,9 @@ const BudgetModel = (() => {
       unsubFact = unsubDep = unsubSal = unsubLibFact = unsubLibDep = unsubBudget = null; budgetLoaded=false;
       clearHouseSession();
       depensesLoaded=false;
-      depensesCache={};
+      rawExpenses={};
+      rawBudget={};
+      refreshAccountViews();
       salaryDirty=false;
       salaryMessage('');
       renderExpenseSalary();
@@ -1629,6 +1773,7 @@ const BudgetModel = (() => {
       salaryMessage('');
     }
     moisFiltre=month;
+    $b('depenses-paid-status').textContent='';
     $b('filtre-mois').value=month;
     rendreDepenses();
   }
@@ -1651,7 +1796,7 @@ const BudgetModel = (() => {
       try {
         await update(ref(db, dbPath + '/' + box.dataset.id), { paye: box.checked });
       } catch (error) {
-        box.checked = Boolean(item.paye);
+        box.checked = item.paye===true;
         onStatus('Le pointage a échoué. Vérifie ta connexion et réessaie.', true);
       } finally {
         box.disabled = false;
@@ -1740,6 +1885,7 @@ const BudgetModel = (() => {
     if(budgetMonth!==month)await changeBudgetMonth(month);
     if(budgetMonth!==month)return;
     document.querySelector('.tab[data-tab="budget"]').click();
+    setRecapOpen($b('budget-lines-toggle'),true);
     const edit=[...document.querySelectorAll('[data-budget-edit]')].find(el=>el.dataset.budgetEdit===button.dataset.showBudgetLine);
     edit?.focus();
   });
@@ -1834,15 +1980,20 @@ const BudgetModel = (() => {
         tdDoit.appendChild(detail);
       }
       const tdChk = document.createElement('td');
+      const label=document.createElement('label'), box=document.createElement('input');
+      label.className='payment-check';
+      box.type='checkbox';
+      box.autocomplete='off';
+      box.checked=f.paye===true;
       if(forecast){
-        const box=document.createElement('input');
-        box.type='checkbox';box.dataset.budgetPaid='';box.dataset.budgetId=f.budgetLineId;
-        box.dataset.budgetPeriod=f.budgetMonth;box.checked=!!f.paye;box.disabled=missingAmount && !f.paye;
-        box.setAttribute('aria-label','Règlement de '+f.description+' en '+monthName(f.budgetMonth));
-        tdChk.appendChild(box);
-      } else {
-        tdChk.innerHTML = `<input type="checkbox" data-id="${escapeHtml(f.id)}" ${f.paye ? 'checked' : ''}>`;
-      }
+        box.dataset.budgetPaid='';
+        box.dataset.budgetId=f.budgetLineId;
+        box.dataset.budgetPeriod=f.budgetMonth;
+        box.disabled=missingAmount && !box.checked;
+      }else box.dataset.id=f.id;
+      box.setAttribute('aria-label','Règlement de '+f.description+' · '+(forecast?monthName(f.budgetMonth):date));
+      label.append(box,box.checked?'Payé':missingAmount?'À compléter':'À régler');
+      tdChk.appendChild(label);
       const tdAct = document.createElement('td');
       tdAct.className = 'actions';
       if(forecast){
@@ -1886,7 +2037,7 @@ const BudgetModel = (() => {
 
     unsubFact = onValue(facturesRef, (snap) => {
       if(!isCurrent())return;
-      const data = snap.val() || {};
+      const data = paymentRecords(snap.val());
       facturesCache = data;
       houseInvoicesLoaded = true;
       houseInvoicesFailed = false;
@@ -1909,13 +2060,17 @@ const BudgetModel = (() => {
 
     unsubDep = onValue(depensesRef, (snap) => {
       if(!isCurrent())return;
-      depensesCache = snap.val() || {};
+      expenseReadFailed=false;
+      rawExpenses = paymentRecords(snap.val());
       depensesLoaded=true;
+      refreshAccountViews();
       rendreDepenses();
     },()=>{
       if(!isCurrent())return;
       depensesLoaded=false;
-      depensesCache={};
+      expenseReadFailed=true;
+      rawExpenses={};
+      refreshAccountViews();
       rendreDepenses();
     });
 
@@ -1995,19 +2150,20 @@ const BudgetModel = (() => {
   function canMarkIndividualPaid(row){
     return row.montant!=null || !!row.paye;
   }
-  async function writeIndividualPaid(rows){
+  async function writeIndividualPaid(rows,paid){
     if(!individualPaidReady())throw Error('Attends le chargement des dépenses et du budget, puis réessaie.');
     if(individualPaidBusy || budgetBusy)throw Error('Un enregistrement est en cours.');
     if(!rows.length)return 0;
     const months=new Set(rows.map(row=>row.budgetMonth || tsToMonthISO(row.date)));
     const month=months.size===1 ? months.values().next().value : '';
+    if(!paid && (!moisFiltre || moisFiltre!==month))throw Error('Choisis un mois pour décocher ses règlements.');
     const requested=new Set(rows.map(individualPaidPath));
     const patch={};
     // Revalider les lignes affichées : une suppression ou un rapprochement a pu arriver entre-temps.
     for(const row of individualExpenseRows(month)){
       const path=individualPaidPath(row);
-      if(!requested.has(path) || row.paye || !canMarkIndividualPaid(row))continue;
-      patch[path]=true;
+      if(!requested.has(path) || row.paye===paid || !canMarkIndividualPaid(row))continue;
+      patch[path]=paid || (row.budgetLineId ? null : false);
     }
     const count=Object.keys(patch).length;
     if(!count)return 0;
@@ -2068,6 +2224,20 @@ const BudgetModel = (() => {
   }
   function rendreDepenses() {
     renderExpenseSalary();
+    $b('depenses-recap-title').textContent='Récapitulatif';
+    $b('depenses-recap-period').textContent=moisFiltre?monthName(moisFiltre):'Tous les mois';
+    if(!individualPaidReady()){
+      // Ne pas présenter un solde partiel ni proposer le pointage avant le rapprochement.
+      $b('tbody-depenses').replaceChildren();
+      $b('depenses-open-months').hidden=true;
+      $b('depenses-open-months-list').replaceChildren();
+      $b('solde-depenses').textContent=accountWaitMessage();
+      $b('depenses-budget-note').textContent='';
+      $b('total-mois').textContent='';
+      $b('depenses-bottom-total').textContent='—';
+      renderBudget();
+      return;
+    }
     const items=individualExpenseRows(moisFiltre);
 
     const splits=new Map();
@@ -2079,7 +2249,6 @@ const BudgetModel = (() => {
     renderBudget();
     document.getElementById('depenses-bottom-total').textContent=euro(Math.round(stats.totalDepense*100));
     document.getElementById('depenses-bottom-total-label').textContent=moisFiltre?'Total de '+monthName(moisFiltre):'Total de toutes les dépenses';
-    document.getElementById('depenses-recap-title').textContent='Récapitulatif · '+(moisFiltre?monthName(moisFiltre):'Tous les mois');
     document.getElementById('total-mois').textContent='Total des dépenses : '+euro(Math.round(stats.totalDepense*100));
   }
 

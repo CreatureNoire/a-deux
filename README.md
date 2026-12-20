@@ -4,6 +4,12 @@
 
 Application de budget pour Jason et Aurore : budget mensuel, factures maison, dépenses et prêts. L’interface elfique associe forêt, parchemin et dorures. Deux anneaux gravés accompagnent le titre A-deux dès la première image de l’ouverture 3D, qui peut être passée ou rejouée et respecte la préférence de mouvement réduit.
 
+## Récapitulatifs et règlements
+
+Depuis la version 1.2.2, A-deux reconnaît les anciennes saisies ponctuelles du widget et de la saisie rapide par l’identifiant commun de la dépense, de la ligne du mois et de leur lien. Ces achats ne comptent que dans le budget. La lecture ne modifie aucune donnée. Les associations manuelles et les prévisions récurrentes conservent leur fonctionnement.
+
+Les récapitulatifs et les listes de dépenses peuvent être réduits sur chaque appareil. Dans Dépenses, choisis un mois puis **Tout décocher** pour retirer les pointages de ses dépenses et prévisions après confirmation. Les autres mois, les factures maison et les prêts sont conservés.
+
 ## Widget Android
 
 Télécharger le fichier depuis le guide ci-dessus, installer **A-deux · Widget**, puis se connecter avec le même compte que dans le site. Toucher **Ajouter le widget**, ou maintenir une zone vide de l’écran d’accueil et choisir **Widgets → A-deux**.

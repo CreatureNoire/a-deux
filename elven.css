@@ -183,3 +183,64 @@ body { background-color:#081c17; }
 #app-content .app-icon-help[open] > summary::after { content:' −'; }
 
 .budget-purchase-note { white-space:pre-wrap; }
+
+/* Récapitulatifs et pointage mensuel */
+#app-content .recap-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:nowrap;
+  gap:.5rem;
+}
+#app-content .recap-toggle {
+  display:inline-flex;
+  gap:.55rem;
+  align-items:center;
+  flex:none;
+  padding:.55rem .65rem;
+  border:1px solid #c7c5aa;
+  border-radius:12px 4px;
+  background:#f3f1e4;
+  color:#274b38;
+  font-size:.8rem;
+}
+#app-content .recap-toggle::after {
+  content:"";
+  width:.45rem;
+  height:.45rem;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:translateY(.12rem) rotate(225deg);
+}
+#app-content .recap-toggle[aria-expanded="false"]::after { transform:translateY(-.1rem) rotate(45deg); }
+#app-content :is(.budget-period-line,.expense-detail-heading) .recap-toggle {
+  color:#f0dfb0;
+  border-color:#b9975277;
+  background:#183c31;
+}
+#app-content .budget-period-line { align-items:center; }
+#app-content #budget-status { flex-basis:100%; }
+#budget-status:empty, #depenses-paid-status:empty { display:none; }
+#app-content #depenses-detail { margin-top:.5rem; }
+#app-content .expense-detail-heading { color:#f0dfb0; }
+#app-content #depenses-recap-body { padding-top:.5rem; }
+#app-content #total-mois { margin-top:.3rem; }
+#app-content #depenses-paid-count { margin-top:1rem; border-top:1px solid #d5cfb6; padding-top:.75rem; font-size:.86rem; font-weight:650; }
+#depenses-paid-count::first-letter { text-transform:uppercase; }
+#app-content .payment-actions { display:flex; flex-wrap:wrap; gap:.55rem; }
+#app-content .payment-actions button { padding:.55rem .7rem; }
+#app-content #depenses-paid-hint, #app-content #depenses-paid-status:not(:empty) { margin-top:.55rem; font-size:.85rem; }
+#app-content #depenses-paid-status.is-error { color:var(--danger); }
+#app-content .payment-check { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-width:3rem; min-height:2.75rem; white-space:nowrap; font-size:.75rem; cursor:pointer; }
+#app-content .paye .payment-check { color:#265638; font-weight:650; }
+@media(max-width:38rem) {
+  #app-content .payment-actions { display:grid; grid-template-columns:1.15fr 1fr; }
+  #app-content .payment-actions button { padding:.45rem; font-size:.8rem; }
+  #app-content .filtre-grid input { flex:1 1 10.5rem; min-width:0; padding-inline:.5rem; }
+  #app-content #btn-mois-tous { flex:1 0 auto; padding-inline:.55rem; font-size:.8rem; }
+  #app-content .filtre-grid { gap:.45rem; }
+}
+#app-content #depenses-recap-period { font-size:.86rem; color:#57634f; }
+@media(max-width:22rem) {
+  #app-content :is(.filtre-grid input, #btn-mois-tous) { flex-basis:100%; }
+}

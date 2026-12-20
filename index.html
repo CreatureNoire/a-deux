@@ -92,7 +92,7 @@
   <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
 </div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.1</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.2</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -143,6 +143,7 @@
 
     <div class="budget-period-line">
       <h3 id="budget-month-title"></h3>
+      <button type="button" class="recap-toggle" id="budget-summary-toggle" data-recap-toggle="le récapitulatif du budget" aria-expanded="true" aria-controls="budget-summary">Réduire</button>
       <p id="budget-status" role="status" aria-live="polite"></p>
     </div>
     <div id="budget-summary" class="budget-summary" aria-label="Récapitulatif du mois"></div>
@@ -223,7 +224,7 @@
           </div>
         </form>
 
-        <div class="budget-list-title"><h4>Dépenses du mois</h4><span>Montant du mois</span></div>
+        <div class="budget-list-title recap-heading"><h4>Dépenses du mois</h4><button type="button" class="recap-toggle" id="budget-lines-toggle" data-recap-toggle="les dépenses du budget" aria-expanded="true" aria-controls="budget-expense-list">Réduire</button></div>
         <div id="budget-expense-list" class="budget-lines"></div><div class="list-total" role="status"><span id="budget-lines-total-label">Total des lignes du mois</span><strong id="budget-lines-total">0,00 €</strong></div>
       </section>
     </div>
@@ -489,7 +490,11 @@
     </section>
 
     <section class="bilan" id="depenses-recap" aria-labelledby="depenses-recap-title">
-      <h3 id="depenses-recap-title">Récapitulatif des dépenses</h3>
+      <div class="recap-heading">
+        <div><h3 id="depenses-recap-title">Récapitulatif</h3><span id="depenses-recap-period"></span></div>
+        <button type="button" class="recap-toggle" id="depenses-recap-toggle" data-recap-toggle="le récapitulatif des dépenses" aria-expanded="true" aria-controls="depenses-recap-body">Réduire</button>
+      </div>
+      <div id="depenses-recap-body">
       <p class="solde" id="solde-depenses" role="status">✅ Tout est équilibré</p>
       <p id="total-mois"></p>
       <section id="depenses-open-months" aria-labelledby="depenses-open-months-title" hidden>
@@ -497,6 +502,7 @@
         <ul id="depenses-open-months-list"></ul>
       </section>
       <p id="depenses-budget-note" role="status"></p>
+      </div>
     </section>
 
     <!-- LIBELLÉS RAPIDES (dépenses) -->
@@ -532,18 +538,26 @@
 
     <!-- FILTRE PAR MOIS -->
     <div class="filtre-box">
-      <h3>📅 Filtrer par mois</h3>
+      <h3>Filtrer par mois</h3>
       <div class="filtre-grid">
-        <input type="month" id="filtre-mois">
-        <button id="btn-mois-tous">Tous les mois</button>
-        <button type="button" id="depenses-paid-check" disabled>Tout marquer payé</button>
+        <input type="month" id="filtre-mois" aria-label="Mois des dépenses">
+        <button type="button" id="btn-mois-tous">Tous les mois</button>
       </div>
+      <p id="depenses-paid-count"></p>
+      <div class="payment-actions">
+        <button type="button" id="depenses-paid-check" disabled>Tout marquer payé</button>
+        <button type="button" id="depenses-paid-uncheck" disabled>Tout décocher</button>
+      </div>
+      <p id="depenses-paid-hint" hidden>Choisis un mois pour décocher ses règlements.</p>
       <p id="depenses-paid-status" role="status" aria-live="polite"></p>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <caption>Détail des dépenses</caption>
+    <div class="recap-heading expense-detail-heading">
+      <h3 id="depenses-detail-title">Détail des dépenses</h3>
+      <button type="button" class="recap-toggle" id="depenses-detail-toggle" data-recap-toggle="le détail des dépenses" aria-expanded="true" aria-controls="depenses-detail">Réduire</button>
+    </div>
+    <div class="table-wrap" id="depenses-detail">
+      <table aria-labelledby="depenses-detail-title">
         <thead>
           <tr>
             <th>Date</th><th>Payeur</th><th>Description</th>
