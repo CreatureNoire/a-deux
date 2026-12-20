@@ -92,7 +92,7 @@
       button.setAttribute('aria-pressed', String(revealing));
       button.setAttribute('aria-label', revealing ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
     }
-    if (button?.matches('[data-quick-open], [data-quick-preset]')) openQuickEntry(button.dataset.quickPreset);
+    if (button?.matches('[data-quick-open]')) openQuickEntry();
     if (button?.hasAttribute('data-quick-close')) button.closest('dialog')?.close();
   });
 

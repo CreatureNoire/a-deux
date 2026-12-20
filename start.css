@@ -111,22 +111,8 @@ button { cursor: pointer; }
 .signin-primary .signin-arrow { width: 14px; height: 14px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; right: 19px; }
 .signin-arrow::after { content: ""; display: block; position: absolute; width: 17px; height: 2px; background: currentColor; right: -1px; top: -1px; transform-origin: right center; transform: rotate(-45deg); }
 #quick-entry label small { color: #647069; font-weight: 400; }
-#app-content .quick-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-block: .9rem; }
-#app-content .quick-tiles button { display: flex; align-items: center; gap: .75rem; min-width: 0; min-height: 55px; border: 1px solid #d5cdd1; background: #fcfaf4; border-radius: 12px; text-align: left; padding: 9px 13px; font-size: 15px; font-weight: 650; color: #343d38; }
-#app-content .quick-tiles button:hover { border-color: #99c2aa; background: #f7fbf9; }
-.quick-tile-icon { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 8px; position: relative; background: #f6ddcb; color: #8e492f; }
-.quick-tile-icon::before, .quick-tile-icon::after { content: ""; position: absolute; }
-.bill-icon::before { width: 12px; height: 15px; top: 7px; left: 9px; border: 1.5px solid currentColor; border-radius: 2px; }
-.bill-icon::after { width: 6px; height: 4px; left: 12px; top: 12px; border-block: 1px solid currentColor; }
-.ledger-icon { background: #e6f1eb; color: #68a782; }
-.ledger-icon::before { width: 15px; height: 12px; left: 7px; top: 9px; border: 1.5px solid currentColor; border-radius: 3px; }
-.ledger-icon::after { width: 5px; height: 4px; left: 17px; top: 13px; border: 1px solid currentColor; border-radius: 2px; }
-.tile-plus { flex: 0 0 12px; position: relative; height: 12px; margin-left: auto; }
-.tile-plus::before, .tile-plus::after { content: ""; background: currentColor; position: absolute; inset: 5px 0; border-radius: 1px; }
-.tile-plus::after { transform: rotate(90deg); }
 @media (min-width: 701px) { .welcome-title h1 { font-size: clamp(62px,5.75vw,83px); letter-spacing: -.071em; } }
 @media (max-width: 700px) { .welcome-title { margin-bottom: 12px; } }
-@media (max-width: 500px) { #app-content .quick-tiles { gap: 7px; } #app-content .quick-tiles button { gap: 6px; padding: 8px; font-size: 13px; line-height: 1.25; } .quick-tiles .tile-plus { display: none; } }
 .welcome-tools { display: flex; align-items: center; gap: 20px; }
 .install-app { border: 1px solid #a1b1a8; border-radius: 9px; color: #4e8665; background: transparent; padding: 8px 13px; font-size: 13px; font-weight: 650; min-height: 40px; }
 #install-dialog { color: #183c31; background: #fcfaf4; border: 1px solid #d5cdd1; border-radius: 18px; width: min(390px,calc(100% - 32px)); padding: 24px; }

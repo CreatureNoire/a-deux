@@ -235,7 +235,7 @@ async function cloudStore(isCurrent, onStatus) {
     } else if (writeError) {
       onStatus(writeError, true);
     } else {
-      onStatus(connected ? 'Connecté à Firebase.' : 'Connexion à Firebase en attente.');
+      onStatus(connected ? 'Connecté à Firebase.' : 'Connexion à Firebase en attente.', false, connected ? 'connected' : 'pending');
     }
   }
   const stopConnection = database.onValue(database.ref(db, '.info/connected'), snapshot => {

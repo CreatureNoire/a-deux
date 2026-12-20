@@ -12,7 +12,9 @@ Le payeur est la personne qui a avancé le montant. Cocher « Payé » indique q
 
 L’application reconnaît les anciennes saisies par l’identifiant commun de la dépense, de la ligne du mois et de leur lien. La lecture ne modifie aucune donnée. Les associations manuelles et les autres mois des séries récurrentes sont conservés.
 
-Les récapitulatifs et les listes de dépenses peuvent être réduits sur chaque appareil. Dans Dépenses, choisis un mois puis **Tout décocher** pour retirer les pointages de ses dépenses et prévisions après confirmation. Les autres mois, les factures maison et les prêts sont conservés.
+Le récapitulatif garde les trois indicateurs du mois et le total des lignes visibles. **Afficher** ouvre toutes les prévisions et **Réduire** les referme. Le choix reste sur cet appareil. Pour retrouver les revenus complémentaires, ouvre **Ajouter une ligne** et choisis **Revenu**. Pour rattacher un paiement, ouvre **Modifier** sur une charge.
+
+Les listes de dépenses peuvent être réduites sur chaque appareil. Dans Dépenses, choisis un mois puis **Tout décocher** pour retirer les pointages de ses dépenses et prévisions après confirmation. Les autres mois, les factures maison et les prêts sont conservés.
 
 ## Widget Android
 

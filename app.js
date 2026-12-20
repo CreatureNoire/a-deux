@@ -45,8 +45,9 @@ async function bootAccounts(local = false, credentials = null) {
     emailInput.value = credentials.email;
     passwordInput.value = credentials.password;
   }
-  function onStatus(message, isError = false) {
+  function onStatus(message, isError = false, state = '') {
     if (!isCurrent()) return;
+    sessionNote.classList.toggle('is-connected', state === 'connected' && !isError);
     sessionNote.textContent = message;
     sessionNote.classList.toggle('is-error', isError);
   }
@@ -224,10 +225,19 @@ async function bootAccounts(local = false, credentials = null) {
     if(persist)try{localStorage.setItem('a-deux:reduit:'+target,open?'0':'1');}catch{}
   }
   for(const button of appContent.querySelectorAll('[data-recap-toggle]')){
-    let open=true;
-    try{open=localStorage.getItem('a-deux:reduit:'+button.getAttribute('aria-controls'))!=='1';}catch{}
+    let open=button.getAttribute('aria-expanded')!=='false';
+    try{
+      const saved=localStorage.getItem('a-deux:reduit:'+button.getAttribute('aria-controls'));
+      if(saved!==null)open=saved!=='1';
+    }catch{}
     setRecapOpen(button,open,false);
-    button.addEventListener('click',()=>setRecapOpen(button,button.getAttribute('aria-expanded')!=='true'));
+    button.addEventListener('click',()=>{
+      const open=button.getAttribute('aria-expanded')!=='true';
+      setRecapOpen(button,open);
+      if(open && button.id==='budget-lines-toggle' && button.getBoundingClientRect().bottom>window.innerHeight/2){
+        button.scrollIntoView({block:'center'});
+      }
+    });
   }
 
   // ===== ONGLETS =====
@@ -430,7 +440,7 @@ const BudgetModel = (() => {
     const actual=payments.reduce((sum,t)=>sum+t.amount,0);
     const planned=ls.filter(l=>l.kind==='expense'&&!linked(l.id)).reduce((sum,l)=>sum+(l.amount||0),0);
     const missing=ls.filter(l=>l.amount==null&&!(l.kind==='expense'&&linked(l.id))).length+['jason','aurore'].filter(p=>ss[p]==null).length;
-    return {lines:displayed,salaries:ss,income,actual,planned,expenses:actual+planned,remaining:income-actual-planned,missing,transactions:tx,receipts,payments,actualByLine};
+    return {lines:displayed,salaries:ss,income,actual,planned,expenses:actual+planned,remaining:income-actual-planned,missing,transactions:tx,actualByLine};
   }
   return {validMonth,cents,valueAt,lines,autoBudgetPatch,pendingFieldsPatch,splitScheduleMonths,salaries,salarySplit,purchase,purchases,transactions,summary};
 })();
@@ -514,19 +524,6 @@ const BudgetModel = (() => {
       date:new Date(month+'-01T12:00:00').getTime(), montant:l.amount==null ? null : l.amount/100,
       paye:settled[l.id]===true
     }));
-  }
-  function renderMonthlyTransfer(summary) {
-    const split=expenseSplit(budgetMonth), forecasts=monthlyForecasts(budgetCache,budgetMonth,summary);
-    const open=forecasts.filter(f=>!f.paye);
-    const actual=summary.payments.filter(t=>!t.paye).reduce((sum,t)=>sum+expenseDebtCents(t.amount,t.payeur,split),0);
-    const planned=open.reduce((sum,f)=>sum+(f.montant==null?0:expenseDebtCents(Math.round(f.montant*100),f.payeur,split)),0);
-    $b('budget-transfer-balance').textContent=transferLabel(actual+planned);
-    const parts=[];
-    if(open.length)parts.push('Solde estimé avec les dépenses saisies et les prévisions à régler.');
-    else parts.push('Solde des dépenses restant à régler.');
-    if(open.some(f=>f.montant==null))parts.push('Des montants prévus restent à renseigner.');
-    if(split.provisional && (open.length || summary.payments.some(t=>!t.paye)))parts.push('Répartition provisoire à 50/50.');
-    $b('budget-transfer-note').textContent=parts.join(' ');
   }
   const monthName=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const percent=p=>new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:2}).format(p);
@@ -670,14 +667,14 @@ const BudgetModel = (() => {
     $b('budget-month-title').textContent=monthName(budgetMonth);
     renderBulkControl();
     if(!individualPaidReady()){
-      for(const id of ['budget-summary','budget-expense-list','budget-income-list','budget-transactions','budget-transfer-note'])$b(id).replaceChildren();
-      for(const id of ['budget-lines-total','budget-current-total','budget-actual-count'])$b(id).textContent='—';
-      $b('budget-receipts').hidden=true;
-      $b('budget-transfer-balance').textContent=accountWaitMessage();
+      $b('budget-summary').textContent=accountWaitMessage();
+      for(const id of ['budget-expense-list','budget-income-list','budget-transactions'])$b(id).replaceChildren();
+      $b('budget-matching').hidden=true;
+      $b('budget-lines-total').textContent='—';
+      $b('budget-lines-total-label').textContent='Total des lignes du mois';
       return;
     }
     const s=BudgetModel.summary(budgetCache,budgetMonth,depensesCache);
-    renderMonthlyTransfer(s);
     const metrics=[['Revenus',s.income,'Salaires et autres rentrées','income'],['Dépenses du mois',s.expenses,`${euro(s.actual)} saisies + ${euro(s.planned)} encore prévues`,'actual'],['Reste estimé',s.remaining,'Revenus − dépenses de ce budget',s.remaining<0?'negative':'remaining']];
     $b('budget-summary').innerHTML=metrics.map(([name,value,note,kind])=>`<div class="budget-metric ${kind}"><span class="budget-metric-label">${name}</span><strong>${euro(value)}</strong><small>${note}</small></div>`).join('');
     for(const kind of ['income','expense']){
@@ -694,18 +691,12 @@ const BudgetModel = (() => {
     }
 
     const expenses=s.lines.filter(l=>l.kind==='expense' && !l.pendingOnly), links=budgetCache.months?.[budgetMonth]?.links||{};
-    $b('budget-transactions').innerHTML=s.transactions.length?s.transactions.map(t=>`<div class="budget-transaction"><div><strong>${escapeHtml(t.description||'Sans libellé')}</strong><span class="budget-row-meta">${new Date(Number(t.date)).toLocaleDateString('fr-FR')}${t.remboursement?' · avoir':''}</span></div><strong class="budget-tx-amount">${euro(t.amount)}</strong><label class="budget-link-label">Remplace une prévision<select data-budget-link="${escapeHtml(t.key)}" aria-label="Rattacher ${escapeHtml(t.description)}"><option value="">Aucune · dépense supplémentaire</option>${expenses.map(l=>`<option value="${escapeHtml(l.id)}" ${links[t.key]===l.id?'selected':''}>${escapeHtml(l.label)}</option>`).join('')}</select></label></div>`).join(''):s.receipts.length?'':'<p class="budget-empty">Aucune dépense courante saisie pour ce mois.</p>';
-    const receipts=$b('budget-receipts');
-    receipts.hidden=!s.receipts.length;
-    receipts.textContent=s.receipts.length ? s.receipts.length+(s.receipts.length===1?' achat ponctuel':' achats ponctuels')+
-      ' · '+euro(s.receipts.reduce((total,row)=>total+row.amount,0))+' · Voir le détail' : '';
-    $b('budget-actual-count').textContent=String(s.payments.length);
+    $b('budget-matching').hidden=!s.transactions.length||editingBudget?.kind!=='expense';
+    $b('budget-transactions').innerHTML=s.transactions.map(t=>`<div class="budget-transaction"><div><strong>${escapeHtml(t.description||'Sans libellé')}</strong><span class="budget-row-meta">${new Date(Number(t.date)).toLocaleDateString('fr-FR')}${t.remboursement?' · avoir':''}</span></div><strong class="budget-tx-amount">${euro(t.amount)}</strong><label class="budget-link-label">Remplace une prévision<select data-budget-link="${escapeHtml(t.key)}" aria-label="Rattacher ${escapeHtml(t.description)}"><option value="">Aucune · dépense supplémentaire</option>${expenses.map(l=>`<option value="${escapeHtml(l.id)}" ${links[t.key]===l.id?'selected':''}>${escapeHtml(l.label)}</option>`).join('')}</select></label></div>`).join('');
     const lineTotal=expenses.reduce((sum,l)=>sum+(Object.hasOwn(s.actualByLine,l.id)?s.actualByLine[l.id]:(l.amount||0)),0);
     const missingLines=expenses.filter(l=>l.amount==null&&!Object.hasOwn(s.actualByLine,l.id)).length;
     $b('budget-lines-total').textContent=euro(lineTotal);
     $b('budget-lines-total-label').textContent=missingLines?'Total partiel des lignes · '+missingLines+' à compléter':'Total des lignes du mois';
-    $b('budget-current-total').textContent=euro(s.actual);
-
   }
 
   const HouseModel = (() => {
@@ -1051,7 +1042,7 @@ const BudgetModel = (() => {
   }
   function bulkCandidates(){
     if($b('budget-bulk-scope').value==='month'){
-      return BudgetModel.lines(budgetCache,budgetMonth).filter(line=>!line.autoBudget?.enabled).map(line=>({month:budgetMonth,line}));
+      return BudgetModel.lines(budgetCache,budgetMonth).filter(line=>line.kind==='expense'&&!line.autoBudget?.enabled).map(line=>({month:budgetMonth,line}));
     }
     const months=new Set([budgetMonth,...Object.keys(budgetCache.months||{}),...BudgetModel.splitScheduleMonths(budgetCache)]);
     for(const template of Object.values(budgetCache.templates||{})){
@@ -1060,6 +1051,7 @@ const BudgetModel = (() => {
     const candidates=new Map(), enabled=new Set();
     for(const month of [...months].filter(BudgetModel.validMonth).sort()){
       for(const line of BudgetModel.lines(budgetCache,month)){
+        if(line.kind!=='expense')continue;
         if(line.autoBudget?.enabled)enabled.add(line.id);
         else if(!candidates.has(line.id))candidates.set(line.id,{month,line});
       }
@@ -1073,7 +1065,7 @@ const BudgetModel = (() => {
     button.disabled=targets.length===0;
     const period=select.value==='all'?'tous les mois':monthName(budgetMonth);
     button.setAttribute('aria-label','Activer la reprise mensuelle pour '+period);
-    button.title=targets.length?'Choisir le mois de départ des lignes de revenus et de dépenses.':'Aucune nouvelle ligne à reprendre pour cette période.';
+    button.title=targets.length?'Choisir le mois de départ des charges.':'Aucune nouvelle ligne à reprendre pour cette période.';
   }
   let pendingBulkIds=new Set();
   $b('budget-bulk-scope').addEventListener('change',()=>{
@@ -1094,11 +1086,9 @@ const BudgetModel = (() => {
     }
     if(!candidates.length)return;
     pendingBulkIds=new Set(candidates.map(({line})=>line.id));
-    const expenses=candidates.filter(({line})=>line.kind==='expense').length;
-    $b('budget-bulk-help').textContent=candidates.length+' ligne'+(candidates.length>1?'s seront reprises':' sera reprise')+' chaque mois.'+(expenses?' Le payeur choisi s’applique à toutes les dépenses sélectionnées. Tu pourras ensuite le modifier sur chaque ligne.':'');
+    $b('budget-bulk-help').textContent=candidates.length+' ligne'+(candidates.length>1?'s seront reprises':' sera reprise')+' chaque mois.'+ ' Le payeur choisi s’applique à toutes les dépenses sélectionnées. Tu pourras ensuite le modifier sur chaque ligne.';
     $b('budget-bulk-start').value=budgetMonth;
     $b('budget-bulk-payer').value='';
-    $b('budget-bulk-payer-wrap').hidden=!expenses;
     $b('budget-bulk-status').textContent='';
     $b('budget-bulk-form').hidden=false;
     $b('budget-bulk-start').focus();
@@ -1108,9 +1098,9 @@ const BudgetModel = (() => {
     if(budgetBusy)return;
     try{
       const candidates=bulkCandidates().filter(({line})=>pendingBulkIds.has(line.id)),patch={};
-      const choice=readBudgetChoice('budget-bulk',candidates.some(({line})=>line.kind==='expense'));
+      const choice=readBudgetChoice('budget-bulk',true);
       for(const {month,line} of candidates){
-        Object.assign(patch,BudgetModel.autoBudgetPatch(budgetCache,month,line,{...choice,payeur:line.kind==='expense'?choice.payeur:null}));
+        Object.assign(patch,BudgetModel.autoBudgetPatch(budgetCache,month,line,choice));
       }
       if(Object.keys(patch).length && !await budgetWrite(patch,'Reprise enregistrée à partir de '+monthName(choice.start)+'.'))return;
       $b('budget-bulk-form').hidden=true;
@@ -1151,6 +1141,8 @@ const BudgetModel = (() => {
     for(const box of $b('tab-budget').querySelectorAll('[data-budget-repeat]')){
       box.checked=box.dataset.budgetRepeat===editingBudget?.id?enabled:box.defaultChecked;
     }
+    $b('budget-income-list').hidden=isExpense;
+    $b('budget-matching').hidden=editingBudget?.kind!=='expense'||!$b('budget-transactions').childElementCount;
     $b('budget-start-wrap').hidden=!enabled;
     $b('budget-payer-wrap').hidden=!enabled||!isExpense;
     $b('budget-frequency-wrap').hidden=!enabled && !editingSeries;
@@ -1183,7 +1175,8 @@ const BudgetModel = (() => {
     $b('budget-scope').checked=false;
     $b('budget-delete-line').hidden=!line;
     $b('budget-editor-status').textContent='';
-    if(!line || line.kind==='expense')setRecapOpen($b('budget-lines-toggle'),true);
+    $b('budget-matching').open=false;
+    setRecapOpen($b('budget-lines-toggle'),true);
     $b('budget-editor').hidden=false;editorHelp();
     $b('budget-editor').scrollIntoView?.({behavior:'smooth',block:'center'});
     $b(requestedChoice===true?'budget-start':requestedChoice===false?'budget-save-line':'budget-label').focus();
@@ -1424,9 +1417,6 @@ const BudgetModel = (() => {
     $b('depenses-detail-title').focus({preventScroll:true});
     $b('depenses-detail-title').scrollIntoView({block:'start'});
   }
-  for(const id of ['budget-open-expenses','budget-receipts']){
-    $b(id).addEventListener('click',()=>showMonthlyDetails(budgetMonth));
-  }
   $b('quick-view-expenses').addEventListener('click',e=>{
     quickDialog.close();
     showMonthlyDetails(e.currentTarget.dataset.month);
@@ -1592,18 +1582,9 @@ const BudgetModel = (() => {
   function loanBalanceMarkup(balances) {
     return balances.map(b => `<div class="loan-balance loan-balance-row"><span><strong>${escapeHtml(b.borrower)}</strong> doit à ${escapeHtml(b.lender)}</span><strong>${euro(b.amount)}</strong></div>`).join('');
   }
-  function renderLoanRecap(loans) {
-    const open = loans.filter(loan => !loan.data.paye);
-    const balances = loanBalances(open);
-    $loan('budget-loan-total').textContent = euro(balances.reduce((sum,b) => sum+b.amount,0));
-    $loan('budget-loan-details').innerHTML = loanBalanceMarkup(balances) || '<p class="budget-help">'+(open.length ? 'Les soldes entre personnes sont équilibrés.' : 'Aucun prêt en cours.')+'</p>';
-    $loan('budget-loan-count').textContent = open.length+' prêt'+(open.length===1?'':'s')+' ouvert'+(open.length===1?'':'s');
-    if(open.some(loan => !loan.valid)) $loan('budget-loan-details').innerHTML += '<p class="loan-warning">Un prêt est à compléter dans l’onglet Prêts ; il est exclu du total.</p>';
-  }
   function rendrePrets() {
     refreshLoanPeople();
     const all = allLoans();
-    renderLoanRecap(all);
     const filter = $loan('loan-filter').value;
     const loans = all.filter(loan => !filter || loan.lender === filter || loan.borrower === filter);
     const open = loans.filter(loan => !loan.data.paye);
@@ -1676,7 +1657,7 @@ const BudgetModel = (() => {
   $loan('loan-form').addEventListener('input',previewLoan);
   $loan('loan-form').addEventListener('change',previewLoan);
   $loan('loan-filter').addEventListener('change',rendrePrets);
-  $loan('budget-open-loans').addEventListener('click',()=>document.querySelector('.tab[data-tab="prets"]').click());
+
   $loan('loan-cancel').addEventListener('click',()=>{if(loanSaving)return;finishLoanEditing();loanMessage('Modification annulée.');});
   $loan('loan-form').addEventListener('submit',async e=>{
     e.preventDefault();

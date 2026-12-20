@@ -55,9 +55,6 @@ body { color:var(--forest); background-color:var(--parchment); background-image:
 .budget-metric.actual::after { border-radius:85% 0 85% 0; transform:rotate(22deg); }
 .budget-metric:is(.remaining,.negative)::after { color:#c6b173; opacity:.2; }
 .budget-metric.negative strong { color:#f3bb93; }
-#app-content .budget-transfer-panel { border-left:3px solid #a68e4d; }
-#app-content .budget-transfer-panel h3 { font-size:1.3rem; }
-#budget-transfer-balance { font-family:"DM Sans",sans-serif; font-size:1.05rem; }
 #app-content .budget-month-control { border-color:#b5b597; background:#fbf7ea; }
 #app-content .budget-quick button { background:#e5ebd9; color:#345339; border-color:#bcc9a7; }
 .budget-editor { background:#e9efdf; border-color:#b4c39f; }
@@ -68,9 +65,7 @@ body { color:var(--forest); background-color:var(--parchment); background-image:
 #app-content tbody tr:nth-child(even) { background:#f7f3e7; }
 #app-content .loans-overview > .loans-panel { background:#e6ecdc; border-color:#bac8aa; }
 #app-content .loan-preview { color:#34533b; background:#e9eddf; }
-#app-content .quick-tiles button { border-radius:5px 16px 5px 16px; border-color:#c6c6a9; background:#faf7ec; }
 .invoice-icon { background:#eee2bf; color:#89702f; }
-.ledger-icon { background:#dee7ce; color:#43643f; }
 #quick-dialog,#install-dialog { background:#f9f5e8; color:#183c31; border:1px solid #ac9d65; border-radius:24px 6px 24px 6px; box-shadow:0 30px 90px #0f2a2259; }
 #quick-dialog::backdrop,#install-dialog::backdrop { background:#0b241dcc; }
 .quick-dialog-head h2,#install-dialog h2 { font-family:var(--elf-heading); font-weight:400; letter-spacing:-.025em; }
@@ -87,7 +82,6 @@ body { color:var(--forest); background-color:var(--parchment); background-image:
 @media (max-width:700px) { .signature { font-size:30px; } .signature .brand-symbol { transform:none; width:34px; height:34px; margin-right:8px; } .welcome-title { padding-right:34%; min-height:170px; } .welcome-title h1 { font-size:clamp(42px,11.8vw,60px); } .welcome-title .welcome-eyebrow { font-size:9px; letter-spacing:.14em; margin-bottom:12px; } .welcome-art { top:29px; width:30%; height:152px; aspect-ratio:auto; border-radius:50% 50% 5px 5px; } .welcome-art::after { inset:5px; } .welcome-art figcaption { display:none; } .welcome-art img { object-fit:cover; object-position:50% 38%; } .opening-replay { right:6px; bottom:8px; width:34px; min-height:34px; background:#17372edb; } #app-content .app-header { padding-block:1rem; border-radius:0 0 18px 18px; } #app-content .tabs { background:#183c31; border-top:1px solid #ad9456; box-shadow:0 -4px 18px #183c3120; } #app-content .tab { color:#ced7be; border-radius:4px 12px 4px 12px; } #app-content .tab.active { background:#d6d6ad; color:#22412f; } #app-content .tab:hover { color:#f8f2d9; background:#345742; } #app-content .tab.active:hover { color:#22412f; background:#e1e1bb; } .budget-metric { border-radius:18px 5px 18px 5px; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
 @media (max-width:38rem) { #app-content .app-header { margin-inline:calc(-1 * max(1rem,env(safe-area-inset-left))) calc(-1 * max(1rem,env(safe-area-inset-right))); padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right)); } }
-.bill-icon { background:#eee2bf; color:#89702f; }
 
 body {background:radial-gradient(ellipse at 50% 40%,#34524766 0%,transparent 52%),radial-gradient(ellipse at 50% 0%,#274a3d 0%,#102820 50%,#081c17 100%);background-attachment:fixed;}
 #app-content .app-header {background:transparent;border-radius:0;border-bottom-color:#b9975266;}
@@ -182,20 +176,6 @@ body { background-color:#081c17; }
 #app-content .app-icon-help > summary::after { content:' +'; }
 #app-content .app-icon-help[open] > summary::after { content:' −'; }
 
-#app-content .monthly-link {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:.65rem;
-  margin:.6rem auto 0;
-  color:#f0dfb0;
-  background:#183c31;
-  border:1px solid #b9975277;
-  border-radius:14px 5px;
-  font-size:.86rem;
-}
-#app-content .monthly-link span { font-size:1.15rem; }
-#app-content .monthly-link:hover { background:#294f3b; }
 #depenses-detail-title { scroll-margin-block-start:1.5rem; }
 #depenses-detail-period { color:#d5ddc8; font-size:.88rem; }
 #monthly-payers, #factures-payers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin:.7rem 0; }
@@ -205,7 +185,6 @@ body { background-color:#081c17; }
 .monthly-person.aurore { background:linear-gradient(140deg,#ecddb4,#d6bd80); color:#493b20; border-color:#bca16b; }
 #app-content #factures-recap-body { padding-top:.5rem; }
 #app-content .settlement-help { color:#55644e; font-size:.82rem; margin-top:.5rem; }
-#app-content #budget-receipts { margin-top:.8rem; color:#274b38; background:#f3f1e4; border-color:#c7c5aa; }
 #app-content #quick-view-expenses { width:100%; margin:.35rem 0; }
 @media (max-width: 44rem) {
   #app-content #depenses-detail .table-wrap { background:none; border:none; border-radius:0; }
@@ -265,12 +244,26 @@ body { background-color:#081c17; }
   transform:translateY(.12rem) rotate(225deg);
 }
 #app-content .recap-toggle[aria-expanded="false"]::after { transform:translateY(-.1rem) rotate(45deg); }
-#app-content :is(.budget-period-line,.expense-detail-heading) .recap-toggle {
+#app-content .expense-detail-heading .recap-toggle {
   color:#f0dfb0;
   border-color:#b9975277;
   background:#183c31;
 }
 #app-content .budget-period-line { align-items:center; }
+#app-content:has(#tab-budget.active) #session-note.is-connected { display:none; }
+#app-content .budget-expense-panel { margin-top:1rem; }
+.forecast-total { display:grid; min-width:0; gap:.3rem; color:#264b36; }
+#budget-lines-total-label { font-size:.88rem; font-weight:600; }
+#budget-lines-total {
+  font:600 clamp(1.3rem,4vw,1.65rem)/1.15 "DM Sans",sans-serif;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+#budget-forecast { border-top:1px solid #dcd6bf; margin-top:1rem; padding-top:1rem; }
+#budget-matching, #budget-income-list { margin-top:1rem; }
+#budget-matching summary { cursor:pointer; font-weight:600; }
+
 #app-content #budget-status { flex-basis:100%; }
 #budget-status:empty, #depenses-paid-status:empty { display:none; }
 #app-content #depenses-detail { margin-top:.5rem; }

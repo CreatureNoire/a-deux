@@ -92,7 +92,7 @@
   <button type="button" class="install-app" data-replay-opening>Rejouer l’ouverture</button>
 </div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.4</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.5</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -123,8 +123,8 @@
 
   </nav>
 
-  <!-- ============== ONGLET FACTURES MAISON (70/30) ============== -->
-    <section class="tab-content active" id="tab-budget" aria-labelledby="budget-heading">
+  <!-- ============== RÉCAPITULATIF DU MOIS ============== -->
+  <section class="tab-content active" id="tab-budget" aria-labelledby="budget-heading">
     <header class="budget-header">
       <div>
         <h2 id="budget-heading">Le budget du mois</h2>
@@ -143,31 +143,19 @@
 
     <div class="budget-period-line">
       <h3 id="budget-month-title"></h3>
-      <button type="button" class="recap-toggle" id="budget-summary-toggle" data-recap-toggle="le récapitulatif du budget" aria-expanded="true" aria-controls="budget-summary">Réduire</button>
       <p id="budget-status" role="status" aria-live="polite"></p>
     </div>
     <div id="budget-summary" class="budget-summary" aria-label="Récapitulatif du mois"></div>
-    <div class="quick-tiles" role="group" aria-label="Saisie rapide">
-      <button type="button" data-quick-preset="facture" aria-haspopup="dialog"><i class="quick-tile-icon bill-icon" aria-hidden="true"></i><span>Saisir une facture maison</span><i class="tile-plus" aria-hidden="true"></i></button>
-      <button type="button" data-quick-preset="budget" aria-haspopup="dialog"><i class="quick-tile-icon ledger-icon" aria-hidden="true"></i><span>Saisir une dépense mensuelle</span><i class="tile-plus" aria-hidden="true"></i></button>
-    </div>
-    <button type="button" class="monthly-link" id="budget-open-expenses">Voir le détail des dépenses mensuelles <span aria-hidden="true">→</span></button>
-    <section class="budget-panel budget-transfer-panel" aria-labelledby="budget-transfer-heading">
-      <h3 id="budget-transfer-heading">Qui doit combien à qui ?</h3>
-      <strong id="budget-transfer-balance" role="status"></strong>
-      <p class="budget-help" id="budget-transfer-note"></p>
-    </section>
-    <div class="budget-workspace">
-      <div class="budget-revenue-column">
-        <section class="budget-panel" aria-labelledby="budget-revenue-heading">
-          <div class="budget-section-heading">
-            <div><h3 id="budget-revenue-heading">Autres revenus</h3></div>
-          </div>
-          <div id="budget-income-list" class="budget-lines"></div>
-        </section>
-      </div>
 
-      <section class="budget-panel budget-expense-panel" aria-labelledby="budget-expense-heading">
+    <section class="budget-panel budget-expense-panel" aria-labelledby="budget-lines-total-label">
+      <div class="recap-heading">
+        <div class="forecast-total" role="status" aria-atomic="true">
+          <span id="budget-lines-total-label">Total des lignes du mois</span>
+          <strong id="budget-lines-total">—</strong>
+        </div>
+        <button type="button" class="recap-toggle" id="budget-lines-toggle" data-recap-toggle="les prévisions et charges" aria-expanded="false" aria-controls="budget-forecast">Afficher</button>
+      </div>
+      <div id="budget-forecast" hidden>
         <div class="budget-section-heading">
           <div><h3 id="budget-expense-heading">Prévisions et charges</h3></div>
           <button type="button" id="budget-add" class="budget-primary">+ Ajouter une ligne</button>
@@ -218,29 +206,21 @@
             <button type="button" id="budget-cancel-line" class="budget-secondary">Annuler</button>
             <button type="button" id="budget-delete-line" class="budget-danger" hidden>Supprimer</button>
           </div>
+          <div id="budget-income-list" class="budget-lines" hidden></div>
+          <details id="budget-matching" hidden>
+            <summary>Rattacher un paiement à une prévision <span class="budget-disclosure" aria-hidden="true">+</span></summary>
+            <p class="budget-help">Le montant saisi remplace la prévision choisie. Chaque changement de rattachement est enregistré immédiatement.</p>
+            <div id="budget-transactions"></div>
+          </details>
         </form>
 
-        <div class="budget-list-title recap-heading"><h4>Charges prévues</h4><button type="button" class="recap-toggle" id="budget-lines-toggle" data-recap-toggle="les prévisions du budget" aria-expanded="true" aria-controls="budget-expense-list">Réduire</button></div>
-        <div id="budget-expense-list" class="budget-lines"></div><div class="list-total" role="status"><span id="budget-lines-total-label">Total des lignes du mois</span><strong id="budget-lines-total">0,00 €</strong></div>
-      </section>
-    </div>
-
-    <details class="budget-panel budget-transactions-panel">
-      <summary><span>Dépenses courantes déjà saisies <span id="budget-actual-count" class="budget-badge">0</span></span><span class="budget-disclosure" aria-hidden="true">+</span></summary>
-      <p class="budget-help">Les dépenses courantes du mois sont reprises automatiquement. Les factures de travaux restent hors de ce budget. Associe-les à une ligne prévue pour éviter de compter deux fois la même dépense.</p>
-      <button type="button" class="budget-secondary" id="budget-receipts" hidden></button>
-      <div id="budget-transactions"></div><div class="list-total" role="status"><span>Total des dépenses courantes</span><strong id="budget-current-total">0,00 €</strong></div>
-    </details>
-
-    <details class="budget-panel budget-loan-recap">
-      <summary><span>Prêts en cours</span><strong id="budget-loan-total">0,00 €</strong><span class="budget-disclosure" aria-hidden="true">+</span></summary>
-      <p class="budget-help">Situation actuelle, tous mois confondus. Ces montants restent séparés des dépenses mensuelles et des travaux. Les prêts en sens inverse entre deux personnes se compensent.</p>
-      <div id="budget-loan-details"></div>
-      <div class="budget-loan-footer"><span id="budget-loan-count" class="budget-help"></span><button type="button" id="budget-open-loans" class="budget-link-button">Ouvrir les prêts</button></div>
-    </details>
-
+        <div class="budget-list-title"><h4>Charges prévues</h4></div>
+        <div id="budget-expense-list" class="budget-lines"></div>
+      </div>
+    </section>
   </section>
 
+  <!-- ============== ONGLET FACTURES MAISON (70/30) ============== -->
 <div class="tab-content" id="tab-factures"><header class="section-intro"><h2>Factures maison</h2><p>Jason prend en charge 70 % et Aurore 30 %.</p></header>
 
     <!-- LIBELLÉS RAPIDES (factures) -->
