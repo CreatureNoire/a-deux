@@ -318,3 +318,31 @@ body { background-color:#081c17; }
 #app-content #depenses-mark-selected { margin-top:.6rem; width:100%; }
 #app-content #depenses-selection-status:not(:empty) { font-size:.84rem; margin-top:.5rem; }
 #app-content #depenses-selection-status.is-error { color:var(--danger); }
+
+/* Dernier paiement groupé du budget mensuel et historique */
+#app-content #payment-history { margin-top:1rem; }
+#app-content #payment-history-title { color:#234734; }
+#app-content #earlier-payments {
+  max-height:16rem;
+  overflow:auto;
+  padding:0;
+  margin:0;
+  list-style:none;
+}
+.payment-record {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.25rem .55rem;
+  padding:.85rem 0;
+  font-size:.9rem;
+  color:#254731;
+}
+#latest-payment .payment-record { padding-bottom:0; }
+#latest-payment:has(+ #earlier-payments:not([hidden])) .payment-record { padding-bottom:.85rem; }
+#earlier-payments .payment-record { border-top:1px solid #dcd7be; }
+.payment-record time { font-weight:700; font-variant-numeric:tabular-nums; }
+.payment-record small { color:#55644e; font-size:.8rem; }
+.payment-record .payment-months { flex-basis:100%; overflow-wrap:anywhere; }
+.payment-months::first-letter { text-transform:uppercase; }

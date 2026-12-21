@@ -484,6 +484,7 @@ const BudgetModel = (() => {
     monthlyPurchases.clear();
     depensesCache = individualPaidReady() ? {...rawExpenses} : {};
     budgetCache = rawBudget;
+    renderPaymentHistory(individualPaidReady()?rawBudget.paiementsGroupes:null);
     if (!individualPaidReady()) {
       food.unavailable(accountWaitMessage());
       return;
@@ -676,9 +677,53 @@ const BudgetModel = (() => {
       ? period+' · '+paid+(paid>1?' lignes cochées':' ligne cochée')+' sur '+rows.length : '';
     $b('depenses-paid-hint').hidden=!!moisFiltre;
   }
+  // Garder les mois choisis lors de la validation, même après modification des dépenses.
+  function paymentMonths(months){
+    const labels=months.map((month,i)=>month.slice(0,4)===months[i+1]?.slice(0,4)
+      ? monthName(month).split(' ')[0] : monthName(month));
+    return new Intl.ListFormat('fr-FR').format(labels);
+  }
+
+  function renderPaymentHistory(history){
+    const section=$b('payment-history'), latest=$b('latest-payment'), earlier=$b('earlier-payments');
+    const entries=Object.values(history||{}).filter(entry=>Number.isFinite(entry?.at) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.months && typeof entry.months==='object')
+      .sort((a,b)=>b.at-a.at);
+    latest.replaceChildren();
+    earlier.replaceChildren();
+    for(const entry of entries){
+      const months=Object.keys(entry.months).filter(m=>BudgetModel.validMonth(m) &&
+        Number.isSafeInteger(entry.months[m]) && entry.months[m]>=0).sort();
+      const count=months.reduce((sum,m)=>sum+entry.months[m],0);
+      if(!count)continue;
+      const isLatest=!latest.childElementCount;
+      const row=document.createElement(isLatest?'div':'li');
+      row.className='payment-record';
+      const date=document.createElement('time');
+      date.dateTime=entry.date;
+      date.textContent=entry.date.split('-').reverse().join('/');
+      const size=document.createElement('small');
+      size.textContent=count+(count===1?' ligne pointée':' lignes pointées');
+      const period=document.createElement('span');
+      period.className='payment-months';
+      period.textContent=paymentMonths(months);
+      row.append(date,size,period);
+      const unchanged=months.filter(m=>!entry.months[m]);
+      if(unchanged.length){
+        const note=document.createElement('small');
+        note.textContent='Sans nouveau pointage · '+paymentMonths(unchanged);
+        row.append(note);
+      }
+      (isLatest?latest:earlier).append(row);
+    }
+    section.hidden=!latest.childElementCount;
+    $b('payment-history-toggle').hidden=!earlier.childElementCount;
+  }
+
   async function markPeriodPaid(month,paid,statusId='depenses-paid-status'){
     if(individualPaidBusy || !individualPaidReady() || (!paid && !month))return;
-    const rows=selectedRows(month).filter(row=>row.paye!==paid && canMarkIndividualPaid(row));
+    const selection=selectedRows(month);
+    const rows=selection.filter(row=>row.paye!==paid && canMarkIndividualPaid(row));
     if(!rows.length)return;
     const periodLabel=month?monthName(month):[...new Set(rows.map(expenseMonth))].sort().map(monthName).join(', ');
     const status=$b(statusId);
@@ -690,7 +735,7 @@ const BudgetModel = (() => {
     status.classList.remove('is-error');
     status.textContent='Enregistrement en cours…';
     try{
-      const write=writeIndividualPaid(rows,paid);
+      const write=writeIndividualPaid(rows,paid,selection);
       renderIndividualPaid();
       const count=await write;
       if(!isCurrent())return;
@@ -2311,7 +2356,7 @@ const BudgetModel = (() => {
   function canMarkIndividualPaid(row){
     return row.montant!=null || !!row.paye;
   }
-  async function writeIndividualPaid(rows,paid){
+  async function writeIndividualPaid(rows,paid,selection){
     if(!individualPaidReady())throw Error('Attends le chargement des dépenses et du budget, puis réessaie.');
     if(individualPaidBusy || budgetBusy)throw Error('Un enregistrement est en cours.');
     if(!rows.length)return 0;
@@ -2319,15 +2364,23 @@ const BudgetModel = (() => {
     const month=months.size===1 ? months.values().next().value : '';
     if(!paid && (!moisFiltre || moisFiltre!==month))throw Error('Choisis un mois pour décocher ses règlements.');
     const requested=new Set(rows.map(individualPaidPath));
+    const monthCounts={};
+    for(const row of selection)monthCounts[expenseMonth(row)]=0;
     const patch={};
     // Revalider les lignes affichées : une suppression ou un rapprochement a pu arriver entre-temps.
     for(const row of individualExpenseRows(month)){
       const path=individualPaidPath(row);
       if(!requested.has(path) || row.paye===paid || !canMarkIndividualPaid(row))continue;
       patch[path]=paid || (row.budgetLineId ? null : false);
+      monthCounts[expenseMonth(row)]++;
     }
     const count=Object.keys(patch).length;
     if(!count)return 0;
+    // Un seul enregistrement pour les cases et l'historique, y compris en mode local.
+    if(paid){
+      const at=Date.now();
+      patch['budgetMensuel/paiementsGroupes/'+bID()]={at,date:tsToDateISO(at),months:monthCounts};
+    }
     individualPaidBusy=true;
     try{
       await update(ref(db),patch);

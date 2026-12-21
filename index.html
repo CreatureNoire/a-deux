@@ -87,7 +87,7 @@
 <section id="tab-settings-panel" class="tab-settings-panel" tabindex="-1" hidden aria-labelledby="tab-settings-title">
   <div class="tab-settings-heading"><h2 id="tab-settings-title">Options</h2><button type="button" id="tab-settings-close" aria-label="Fermer les réglages">×</button></div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.3.0</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.3.1</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -218,6 +218,15 @@
         <div class="budget-list-title"><h4>Charges prévues</h4></div>
         <div id="budget-expense-list" class="budget-lines"></div>
       </div>
+    </section>
+
+    <section id="payment-history" class="budget-panel" aria-labelledby="payment-history-title" hidden>
+      <div class="recap-heading">
+        <h3 id="payment-history-title">Paiements groupés</h3>
+        <button type="button" class="recap-toggle" id="payment-history-toggle" data-recap-toggle="les paiements groupés précédents" aria-expanded="false" aria-controls="earlier-payments" hidden>Afficher</button>
+      </div>
+      <div id="latest-payment"></div>
+      <ol id="earlier-payments" aria-label="Paiements précédents" hidden></ol>
     </section>
 
     <section class="budget-panel food-panel" aria-labelledby="food-title">

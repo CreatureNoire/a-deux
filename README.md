@@ -12,6 +12,12 @@ Le graphique additionne les achats réels des deux personnes, y compris les sais
 
 Sélectionne un mois ou **Tous les mois**. Touche un mois du graphique pour l’ouvrir ou une enseigne pour voir ses opérations. Changer la période du graphique ne modifie pas les autres totaux.
 
+## Paiements groupés
+
+Le récapitulatif principal affiche le dernier paiement groupé du budget mensuel. **Afficher** ouvre les précédents. La date de validation sur l’appareil, la sélection des mois et le nombre de lignes nouvellement pointées sont enregistrés avec les règlements. Les mois cochés sans nouveau pointage sont signalés séparément.
+
+L’historique commence avec la version 1.3.1. Les cases individuelles, les factures maison et les prêts n’y ajoutent aucune entrée. Décocher un règlement conserve la trace du paiement groupé initial.
+
 ## Sélection de plusieurs mois
 
 Dans le récapitulatif des dépenses mensuelles, utilise **Choisir plusieurs mois** ou **Tous les mois**. Décoche une période pour l’exclure du solde, des totaux et du détail. Les cases de mois ne modifient aucun règlement. Le bouton **Marquer comme payés les mois cochés** demande confirmation avant de pointer les lignes des seuls mois inclus. La sélection est temporaire et se réinitialise en revenant au filtre mensuel. Chaque achat conserve la répartition du mois où il a été saisi.
