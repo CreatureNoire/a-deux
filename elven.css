@@ -289,3 +289,32 @@ body { background-color:#081c17; }
 @media(max-width:22rem) {
   #app-content :is(.filtre-grid input, #btn-mois-tous) { flex-basis:100%; }
 }
+
+/* Mois inclus dans le calcul des dépenses */
+#depenses-recap { scroll-margin-block-start:1rem; }
+#app-content #depenses-pick-months { margin-top:.8rem; color:#274b38; background:#edf0df; border-color:#c1c5a8; }
+#app-content #depenses-open-months li { padding:0; border-top:1px solid #dcd7be; }
+#app-content #depenses-open-months label {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+  width:100%;
+  gap:.35rem .7rem;
+  padding:.75rem 0;
+  align-items:center;
+  cursor:pointer;
+  line-height:1.35;
+}
+#app-content #depenses-open-months label > span:last-child { text-align:right; }
+#depenses-open-months strong { text-transform:capitalize; }
+#depenses-open-months small { font-weight:400; margin-top:.12rem; }
+#depenses-open-months input:not(:checked):not(:indeterminate) ~ span { color:#6a6b63; font-weight:400; }
+#app-content #depenses-open-months .month-select-all { padding-bottom:.2rem; }
+@media(max-width:34rem) {
+  #app-content #depenses-open-months li label { grid-template-columns:auto minmax(0,1fr); }
+  #depenses-open-months li input { grid-row:1/3; }
+  #app-content #depenses-open-months li label > span:last-child { grid-column:2; text-align:left; }
+}
+
+#app-content #depenses-mark-selected { margin-top:.6rem; width:100%; }
+#app-content #depenses-selection-status:not(:empty) { font-size:.84rem; margin-top:.5rem; }
+#app-content #depenses-selection-status.is-error { color:var(--danger); }

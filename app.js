@@ -1,4 +1,5 @@
 import { createAccountsStore } from './firebase.js';
+import { mountFoodBudget, storeName, storeKey, foodPath } from './food.js';
 
 // A new mode gets fresh controls and listeners. Late callbacks stay with their own session.
 const templates = ['login-overlay', 'app-content'].map(id => document.getElementById(id).cloneNode(true));
@@ -113,6 +114,21 @@ async function bootAccounts(local = false, credentials = null) {
   let libellesDepensesCache = {};
   let salaires = { jason: 0, aurore: 0 };
   let moisFiltre = todayMonthISO();
+  // Filtre d'affichage indépendant des pointages et des salaires.
+  const excludedMonths=new Set();
+  const expenseMonth=row=>row.budgetMonth||tsToMonthISO(row.date);
+  function selectedRows(month){
+    const rows=paidRowsFor(month);
+    return month || !excludedMonths.size ? rows : rows.filter(row=>!excludedMonths.has(expenseMonth(row)));
+  }
+  function expensePeriodLabel(){
+    if(moisFiltre)return monthName(moisFiltre);
+    if(!excludedMonths.size)return 'Tous les mois';
+    const included=[...new Set(selectedRows('').map(expenseMonth))];
+    if(!included.length)return 'Aucun mois sélectionné';
+    if(included.length===1)return monthName(included[0]);
+    return included.length+' mois sélectionnés';
+  }
   let salaryMonth = moisFiltre, salaryDirty = false, salarySaving = false;
   let unsubFact = null, unsubDep = null, unsubSal = null,
       unsubLibFact = null, unsubLibDep = null;
@@ -468,7 +484,10 @@ const BudgetModel = (() => {
     monthlyPurchases.clear();
     depensesCache = individualPaidReady() ? {...rawExpenses} : {};
     budgetCache = rawBudget;
-    if (!individualPaidReady()) return;
+    if (!individualPaidReady()) {
+      food.unavailable(accountWaitMessage());
+      return;
+    }
     const months = {...rawBudget.months};
     for (const [month,period] of Object.entries(months)) {
       if (!BudgetModel.validMonth(month) || !period?.links) continue;
@@ -503,6 +522,7 @@ const BudgetModel = (() => {
         monthlyPurchases.set(purchaseKey(month,row.purchaseId),row);
       }
     }
+    food.refresh(individualExpenseRows('',false),budgetCache.enseignesNourriture);
   }
   const $b=id=>document.getElementById(id);
   const euro=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((c||0)/100);
@@ -552,6 +572,11 @@ const BudgetModel = (() => {
   }
   const bID=()=> 'b_'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
   const bMonthPath=()=>`months/${budgetMonth}`;
+  const food=mountFoodBudget({
+    initialMonth:budgetMonth, monthName, euro, tsToMonthISO, validMonth:BudgetModel.validMonth,
+    favorites:()=>Object.values(libellesDepensesCache).map(item=>item?.nom),
+    save:changes=>update(budgetRef,changes)
+  });
   function budgetMessage(text,error=false){ $b('budget-status').textContent=text; $b('budget-status').classList.toggle('is-error',error); }
   function salaryMessage(text,error=false){
     if(!isCurrent())return;
@@ -633,26 +658,35 @@ const BudgetModel = (() => {
   function renderIndividualPaid(){
     const ready=individualPaidReady();
     const disabled=!ready || individualPaidBusy;
-    const rows=disabled ? [] : paidRowsFor(moisFiltre);
+    const rows=disabled ? [] : selectedRows(moisFiltre);
     const paid=rows.filter(row=>row.paye).length;
-    const period=moisFiltre ? monthName(moisFiltre) : 'tous les mois';
+    const period=expensePeriodLabel();
     const check=$b('depenses-paid-check'), uncheck=$b('depenses-paid-uncheck');
-    check.disabled=disabled || !rows.some(row=>!row.paye && canMarkIndividualPaid(row));
-    check.textContent=moisFiltre?'Tout marquer payé':'Tout marquer payé pour tous les mois';
+    const pending=rows.filter(row=>!row.paye && canMarkIndividualPaid(row)).length;
+    check.disabled=disabled || !pending;
+    $b('depenses-mark-selected').disabled=check.disabled || !!moisFiltre;
+    $b('depenses-selection-hint').textContent=disabled || moisFiltre ? '' :
+      !rows.length ? 'Coche au moins un mois.' :
+      pending ? pending+(pending===1?' ligne à pointer':' lignes à pointer') :
+      rows.length===paid ? 'Les mois cochés sont déjà réglés.' : 'Complète les montants avant de les pointer.';
+    check.textContent=moisFiltre?'Tout marquer payé':excludedMonths.size?
+      'Marquer la sélection comme payée':'Tout marquer payé pour tous les mois';
     uncheck.disabled=disabled || !moisFiltre || !paid;
     $b('depenses-paid-count').textContent=ready && !individualPaidBusy
       ? period+' · '+paid+(paid>1?' lignes cochées':' ligne cochée')+' sur '+rows.length : '';
     $b('depenses-paid-hint').hidden=!!moisFiltre;
   }
-  async function markPeriodPaid(month,paid){
+  async function markPeriodPaid(month,paid,statusId='depenses-paid-status'){
     if(individualPaidBusy || !individualPaidReady() || (!paid && !month))return;
-    const rows=paidRowsFor(month).filter(row=>row.paye!==paid && canMarkIndividualPaid(row));
+    const rows=selectedRows(month).filter(row=>row.paye!==paid && canMarkIndividualPaid(row));
     if(!rows.length)return;
-    const periodLabel=month?monthName(month):'tous les mois';
-    const status=$b('depenses-paid-status');
+    const periodLabel=month?monthName(month):[...new Set(rows.map(expenseMonth))].sort().map(monthName).join(', ');
+    const status=$b(statusId);
     const countLabel=rows.length+(rows.length===1?' ligne':' lignes');
     const question=(paid?'Tout marquer payé pour ':'Tout décocher pour ')+periodLabel+' ?';
     if(!confirm(question+'\n\n'+countLabel+' · Seules les cases de cette sélection changeront. Aucun montant ne sera supprimé.'))return;
+    $b('depenses-selection-status').textContent='';
+    $b('depenses-paid-status').textContent='';
     status.classList.remove('is-error');
     status.textContent='Enregistrement en cours…';
     try{
@@ -672,6 +706,9 @@ const BudgetModel = (() => {
     }
   }
   $b('depenses-paid-check').addEventListener('click',()=>markPeriodPaid(moisFiltre,true));
+  $b('depenses-mark-selected').addEventListener('click',()=>{
+    if(!moisFiltre)markPeriodPaid('',true,'depenses-selection-status');
+  });
   $b('depenses-paid-uncheck').addEventListener('click',()=>markPeriodPaid(moisFiltre,false));
   function renderBudget(){
     renderIndividualPaid();
@@ -1050,7 +1087,7 @@ const BudgetModel = (() => {
   async function changeBudgetMonth(month){
     if(!BudgetModel.validMonth(month)||budgetBusy)return;
     if((!$b('budget-editor').hidden || !$b('budget-bulk-form').hidden)&&!confirm('Changer de mois sans enregistrer les champs en cours ?')){$b('budget-month').value=budgetMonth;return;}
-    budgetMonth=month;$b('budget-editor').hidden=true;$b('budget-bulk-form').hidden=true;editingBudget=null;renderBudget();budgetMessage('');
+    budgetMonth=month;food.showMonth(month);$b('budget-editor').hidden=true;$b('budget-bulk-form').hidden=true;editingBudget=null;renderBudget();budgetMessage('');
   }
   function bulkCandidates(){
     if($b('budget-bulk-scope').value==='month'){
@@ -1365,6 +1402,7 @@ const BudgetModel = (() => {
       depensesLoaded=false;
       rawExpenses={};
       rawBudget={};
+      libellesDepensesCache={};
       refreshAccountViews();
       salaryDirty=false;
       salaryMessage('');
@@ -1769,13 +1807,32 @@ const BudgetModel = (() => {
   function setupAddLibelle(inputId, btnId, dbRef, getCache) {
     const btn = document.getElementById(btnId);
     const input = document.getElementById(inputId);
+    const include=dbRef===libellesDepensesRef ? $b('new-libelle-food') : null;
+    let matched=false, chosen=false;
+    if(include){
+      include.addEventListener('change',()=>{chosen=true;});
+      input.addEventListener('input',()=>{
+        const next=food.includes(input.value);
+        if(!storeName(input.value))chosen=false;
+        if(!chosen || next || matched)include.checked=next;
+        matched=next;
+      });
+    }
     btn.addEventListener('click', () => submitOnce(btn, async () => {
-      const nom = input.value.trim();
+      const nom = storeName(input.value);
       if (!nom) return;
-      const existe = Object.values(getCache()).some(l => (l.nom || '').toLowerCase() === nom.toLowerCase());
+      const existe = Object.values(getCache()).some(l => storeKey(l?.nom)===storeKey(nom));
       if (existe) { alert('Cette enseigne existe déjà dans cet onglet.'); return; }
-      await push(dbRef, { nom });
+      if(include && chosen && include.checked!==food.includes(nom)){
+        if(!individualPaidReady())throw Error('Budget indisponible');
+        // Une seule écriture pour le favori et le choix explicite de classement.
+        await update(ref(db),{
+          ['libellesDepenses/'+bID()]:{nom},
+          ['budgetMensuel/'+foodPath(nom)]:include.checked?nom:null
+        });
+      }else await push(dbRef,{nom});
       input.value = '';
+      if(include){include.checked=false;matched=false;chosen=false;}
     }));
     input.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
   }
@@ -1783,7 +1840,7 @@ const BudgetModel = (() => {
   setupAddLibelle('new-libelle-depenses', 'btn-add-libelle-depenses', libellesDepensesRef, () => libellesDepensesCache);
 
   function rendreListeLibelles(cache, containerId, descJasonId, descAuroreId, dbPath, emptyMsg) {
-    const items = Object.entries(cache).map(([id, l]) => ({ id, nom: l.nom || '' }));
+    const items = Object.entries(cache).map(([id, l]) => ({ id, nom: storeName(l?.nom) }));
     items.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
     const list = document.getElementById(containerId);
     if (items.length === 0) {
@@ -1837,13 +1894,38 @@ const BudgetModel = (() => {
       salaryDirty=false;
       salaryMessage('');
     }
+    excludedMonths.clear();
+    $b('depenses-selection-status').textContent='';
     moisFiltre=month;
     $b('depenses-paid-status').textContent='';
     $b('filtre-mois').value=month;
     rendreDepenses();
   }
   $b('filtre-mois').addEventListener('change',e=>changeExpensePeriod(e.target.value));
-  $b('btn-mois-tous').addEventListener('click',()=>changeExpensePeriod(''));
+  function showExpenseMonths(){
+    changeExpensePeriod('');
+    setRecapOpen($b('depenses-recap-toggle'),true);
+    $b('depenses-recap').scrollIntoView({block:'start'});
+  }
+  $b('btn-mois-tous').addEventListener('click',showExpenseMonths);
+  $b('depenses-pick-months').addEventListener('click',()=>{
+    if(moisFiltre)showExpenseMonths();
+    else changeExpensePeriod(salaryMonth);
+  });
+  $b('depenses-open-months').addEventListener('change',e=>{
+    if(moisFiltre || !individualPaidReady())return;
+    const input=e.target, month=input.dataset.includeMonth;
+    if(input.id==='depenses-select-all'){
+      excludedMonths.clear();
+      if(!input.checked)for(const row of paidRowsFor(''))excludedMonths.add(expenseMonth(row));
+    }else if(month){
+      if(input.checked)excludedMonths.delete(month);
+      else excludedMonths.add(month);
+    }else return;
+    $b('depenses-selection-status').textContent='';
+    $b('depenses-paid-status').textContent='';
+    rendreDepenses();
+  });
   $b('depenses-salary-month').addEventListener('change',e=>{
     if(BudgetModel.validMonth(e.target.value))changeExpensePeriod(e.target.value);
     else e.target.value=salaryMonth;
@@ -2188,7 +2270,7 @@ const BudgetModel = (() => {
     }
     return [...explicitMonths];
   }
-  function individualExpenseRows(selectedMonth) {
+  function individualExpenseRows(selectedMonth, includeForecasts=true) {
     const items=[];
     for(const entry of monthlyPurchases.values()){
       if(!selectedMonth || entry.budgetMonth===selectedMonth)items.push(entry);
@@ -2207,7 +2289,7 @@ const BudgetModel = (() => {
       if(!byMonth.has(month))byMonth.set(month,Object.create(null));
       byMonth.get(month)[id]=row;
     }
-    if(budgetLoaded){
+    if(includeForecasts && budgetLoaded){
       for(const month of expenseForecastMonths(byMonth.keys(),selectedMonth)){
         const summary=BudgetModel.summary(budgetCache,month,byMonth.get(month)||{});
         for(const row of monthlyForecasts(budgetCache,month,summary)){
@@ -2233,7 +2315,7 @@ const BudgetModel = (() => {
     if(!individualPaidReady())throw Error('Attends le chargement des dépenses et du budget, puis réessaie.');
     if(individualPaidBusy || budgetBusy)throw Error('Un enregistrement est en cours.');
     if(!rows.length)return 0;
-    const months=new Set(rows.map(row=>row.budgetMonth || tsToMonthISO(row.date)));
+    const months=new Set(rows.map(expenseMonth));
     const month=months.size===1 ? months.values().next().value : '';
     if(!paid && (!moisFiltre || moisFiltre!==month))throw Error('Choisis un mois pour décocher ses règlements.');
     const requested=new Set(rows.map(individualPaidPath));
@@ -2258,54 +2340,68 @@ const BudgetModel = (() => {
   }
   function renderOpenMonths(items, monthFor, splitForMonth) {
     const section=$b('depenses-open-months'), list=$b('depenses-open-months-list');
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.includeMonth:null;
     list.replaceChildren();
     section.hidden=!!moisFiltre || !individualPaidReady() || !items.length;
     if(section.hidden)return;
 
     const months=new Map();
     for(const row of items){
-      if(row.paye)continue;
       const month=monthFor(row);
       if(!months.has(month))months.set(month,{count:0,missing:0,net:0,provisional:false});
+      if(row.paye)continue;
       const balance=months.get(month);
       balance.count++;
       if(row.montant==null){balance.missing++;continue;}
       const split=splitForMonth(month);
-      const cents=Math.abs(Math.round(row.montant*100));
+      const cents=Math.round(row.montant*100);
       balance.net+=expenseDebtCents(row.remboursement?-cents:cents,row.payeur,split);
       balance.provisional||=split.provisional;
     }
 
-    $b('depenses-open-months-title').textContent=months.size?'Mois restant à régler':'Tous les mois sont réglés';
+    const master=$b('depenses-select-all');
+    const count=months.size-excludedMonths.size;
+    master.checked=count===months.size;
+    master.indeterminate=count>0 && count<months.size;
+    $b('depenses-month-count').textContent=count+' sur '+months.size;
     const rows=document.createDocumentFragment();
     for(const month of [...months.keys()].sort().reverse()){
       const {count,missing,net,provisional}=months.get(month);
       const item=document.createElement('li');
       item.dataset.month=month;
+      const choice=document.createElement('label');
+      const box=document.createElement('input');
+      box.type='checkbox';
+      box.dataset.includeMonth=month;
+      box.checked=!excludedMonths.has(month);
+      box.setAttribute('aria-label','Inclure '+monthName(month)+' dans le solde');
       const label=document.createElement('strong');
       label.textContent=monthName(month);
       const detail=document.createElement('small');
-      detail.textContent=count===1?'1 ligne non pointée':count+' lignes non pointées';
+      detail.textContent=!count?'Tout est réglé':count===1?'1 ligne non pointée':count+' lignes non pointées';
       if(missing)detail.textContent+=' · '+(missing===1?'1 montant à compléter':missing+' montants à compléter');
-      const period=document.createElement('div');
+      if(!box.checked)detail.textContent='Hors calcul · '+detail.textContent;
+      const period=document.createElement('span');
       period.append(label,detail);
       const amount=document.createElement('span');
-      if(missing===count)amount.textContent='Solde à calculer';
+      if(!count)amount.textContent=euro(0);
+      else if(missing===count)amount.textContent='Solde à calculer';
       else{
         amount.textContent=net?transferLabel(net):'Aucun virement à faire';
         if(missing)amount.textContent+=' (montants connus)';
-        if(provisional)amount.textContent+=' · estimation';
+        if(provisional)amount.textContent+=' · estimation à 50/50';
       }
-      item.append(period,amount);
+      choice.append(box,period,amount);
+      item.append(choice);
       rows.append(item);
     }
     list.append(rows);
+    if(focused)list.querySelector('[data-include-month="'+focused+'"]')?.focus({preventScroll:true});
   }
   function rendreDepenses() {
     renderExpenseSalary();
-    $b('depenses-detail-period').textContent=moisFiltre?monthName(moisFiltre):'Tous les mois';
+    $b('depenses-pick-months').textContent=moisFiltre?'Choisir plusieurs mois':'Revenir à '+monthName(salaryMonth);
     $b('depenses-recap-title').textContent='Récapitulatif';
-    $b('depenses-recap-period').textContent=moisFiltre?monthName(moisFiltre):'Tous les mois';
     if(!individualPaidReady()){
       // Ne pas présenter un solde partiel ni proposer le pointage avant le rapprochement.
       $b('tbody-depenses').replaceChildren();
@@ -2319,14 +2415,25 @@ const BudgetModel = (() => {
       renderBudget();
       return;
     }
-    const items=individualExpenseRows(moisFiltre);
+    const allItems=paidRowsFor(moisFiltre);
+    if(!moisFiltre && excludedMonths.size){
+      const available=new Set(allItems.map(expenseMonth));
+      for(const month of excludedMonths)if(!available.has(month))excludedMonths.delete(month);
+    }
+    const items=selectedRows(moisFiltre);
+    const period=expensePeriodLabel();
+    $b('depenses-detail-period').textContent=period;
+    $b('depenses-recap-period').textContent=period;
 
     const splits=new Map();
     const splitForMonth=month=>{if(!splits.has(month))splits.set(month,expenseSplit(month));return splits.get(month);};
-    const itemMonth=f=>f.budgetMonth||tsToMonthISO(f.date);
-    const stats = rendreTableau(items, 'tbody-depenses', 'solde-depenses', f=>splitForMonth(itemMonth(f)));
-    renderOpenMonths(items,itemMonth,splitForMonth);
-    document.getElementById('depenses-budget-note').textContent='';
+    const stats = rendreTableau(items, 'tbody-depenses', 'solde-depenses', f=>splitForMonth(expenseMonth(f)));
+    renderOpenMonths(allItems,expenseMonth,splitForMonth);
+    const missing=items.filter(row=>!row.paye && row.montant==null).length;
+    if(!items.length && excludedMonths.size)$b('solde-depenses').textContent='Sélectionne au moins un mois';
+    else if(missing)$b('solde-depenses').textContent=items.some(row=>!row.paye && row.montant!=null)
+      ? 'Solde partiel · '+$b('solde-depenses').textContent : 'Solde à calculer';
+    $b('depenses-budget-note').textContent=missing?'Des montants restent à compléter pour cette période.':'';
     renderBudget();
     $b('monthly-jason').textContent=euro(stats.paidBy.Jason);
     $b('monthly-aurore').textContent=euro(stats.paidBy.Aurore);

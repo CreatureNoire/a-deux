@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./start.css">
   <link rel="stylesheet" href="./opening.css">
   <link rel="stylesheet" href="./elven.css">
+  <link rel="stylesheet" href="./food.css">
   <script defer src="./vendor/gsap.min.js"></script>
   <script defer src="./opening.js"></script>
   <script defer src="./motion.js"></script>
@@ -86,7 +87,7 @@
 <section id="tab-settings-panel" class="tab-settings-panel" tabindex="-1" hidden aria-labelledby="tab-settings-title">
   <div class="tab-settings-heading"><h2 id="tab-settings-title">Options</h2><button type="button" id="tab-settings-close" aria-label="Fermer les réglages">×</button></div>
   <section class="app-update-card" aria-labelledby="app-update-title">
-    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.2.6</span></div>
+    <div class="app-update-heading"><h3 id="app-update-title">Mises à jour</h3><span data-app-version>Version 1.3.0</span></div>
     <p>Vérifie si une nouvelle version d’A-deux est disponible, puis choisis quand l’ouvrir.</p>
     <div class="app-update-actions">
       <button type="button" data-update-check>Vérifier les mises à jour</button>
@@ -217,6 +218,54 @@
         <div class="budget-list-title"><h4>Charges prévues</h4></div>
         <div id="budget-expense-list" class="budget-lines"></div>
       </div>
+    </section>
+
+    <section class="budget-panel food-panel" aria-labelledby="food-title">
+      <div class="food-heading">
+        <h3 id="food-title">Budget nourriture</h3>
+        <button type="button" class="budget-secondary" id="food-choose" aria-haspopup="dialog" disabled>Choisir les enseignes</button>
+      </div>
+      <div class="food-period">
+        <div class="food-picker">
+          <input type="month" id="food-month" aria-label="Mois du budget nourriture">
+          <span id="food-period-label" aria-hidden="true" hidden>Choisir un mois</span>
+        </div>
+        <button type="button" id="food-all" aria-pressed="false">Tous les mois</button>
+      </div>
+      <p id="food-status" role="status">Chargement des achats…</p>
+      <div id="food-results" hidden>
+        <div class="food-chart">
+          <div class="food-ring" id="food-ring">
+            <div class="food-center" aria-live="polite" aria-atomic="true">
+              <span id="food-caption"></span>
+              <strong id="food-total"></strong>
+              <span id="food-count"></span>
+            </div>
+          </div>
+          <div id="food-months" hidden>
+            <h4>Évolution par mois</h4>
+            <div id="food-trend"></div>
+          </div>
+          <div class="food-breakdown">
+            <h4>Détail par enseigne</h4>
+            <div id="food-stores"></div>
+          </div>
+        </div>
+      </div>
+      <dialog id="food-dialog" aria-labelledby="food-picker-title">
+        <div class="food-heading">
+          <h3 id="food-picker-title">Enseignes</h3>
+          <button type="button" id="food-close" aria-label="Annuler la sélection">×</button>
+        </div>
+        <p>Les achats des enseignes cochées comptent pour vous deux, sur tous les mois. Les avoirs sont déduits.</p>
+        <input type="search" id="food-search" placeholder="Rechercher ou ajouter…" aria-label="Rechercher ou ajouter une enseigne" maxlength="80" autocomplete="off">
+        <div id="food-choices" role="group" aria-labelledby="food-picker-title"></div>
+        <p id="food-error" class="is-error" role="alert"></p>
+        <div class="food-actions">
+          <span id="food-preview" role="status"></span>
+          <button type="button" class="budget-primary" id="food-save">Enregistrer</button>
+        </div>
+      </dialog>
     </section>
   </section>
 
@@ -488,9 +537,19 @@
       <p class="solde" id="solde-depenses" role="status">✅ Tout est équilibré</p>
       <p id="total-mois"></p>
       <p class="settlement-help">Coche « Payé » quand l’autre a remboursé sa part. La dépense reste dans le total.</p>
+      <button type="button" class="budget-secondary" id="depenses-pick-months">Choisir plusieurs mois</button>
       <section id="depenses-open-months" aria-labelledby="depenses-open-months-title" hidden>
-        <h4 id="depenses-open-months-title">Mois restant à régler</h4>
+        <h4 id="depenses-open-months-title">Mois inclus dans le solde</h4>
+        <p class="settlement-help">Décoche un mois pour le retirer du calcul sans changer ses règlements.</p>
+        <label class="month-select-all">
+          <input type="checkbox" id="depenses-select-all">
+          <span>Tous les mois</span>
+          <span id="depenses-month-count"></span>
+        </label>
         <ul id="depenses-open-months-list"></ul>
+        <button type="button" class="budget-primary" id="depenses-mark-selected" disabled>Marquer comme payés les mois cochés</button>
+        <p id="depenses-selection-hint" class="settlement-help"></p>
+        <p id="depenses-selection-status" role="status"></p>
       </section>
       <p id="depenses-budget-note" role="status"></p>
       </div>
@@ -506,6 +565,10 @@
         <input type="text" id="new-libelle-depenses" placeholder="Nouvelle enseigne" maxlength="30">
         <button id="btn-add-libelle-depenses">+ Ajouter</button>
       </div>
+      <label class="budget-check food-opt-in" for="new-libelle-food">
+        <input type="checkbox" id="new-libelle-food">
+        <span>Inclure dans le budget nourriture</span>
+      </label>
     </div>
 
     <div class="forms">

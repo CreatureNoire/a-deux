@@ -4,6 +4,18 @@
 
 Application de budget pour Jason et Aurore : budget mensuel, factures maison, dépenses et prêts. L’interface elfique associe forêt, parchemin et dorures. Deux anneaux gravés accompagnent le titre A-deux dès la première image de l’ouverture 3D, qui peut être passée ou rejouée et respecte la préférence de mouvement réduit.
 
+## Budget nourriture
+
+Dans le récapitulatif, choisis les enseignes à suivre. La sélection est commune à tous les mois et aux deux personnes du même compte. Elle est enregistrée sous `budgetMensuel/enseignesNourriture`. Une nouvelle enseigne est exclue par défaut. Dans Dépenses, la case **Inclure dans le budget nourriture** permet de la classer dès la création du favori.
+
+Le graphique additionne les achats réels des deux personnes, y compris les saisies du widget, et déduit les avoirs. Le motif doit correspondre au nom de l’enseigne. La casse, les espaces en trop et les espaces insécables sont ignorés. Le montant entier de chaque achat est retenu, quel que soit son pointage. Les charges prévues, les factures maison et les prêts sont exclus. Modifier les enseignes ne modifie aucun achat.
+
+Sélectionne un mois ou **Tous les mois**. Touche un mois du graphique pour l’ouvrir ou une enseigne pour voir ses opérations. Changer la période du graphique ne modifie pas les autres totaux.
+
+## Sélection de plusieurs mois
+
+Dans le récapitulatif des dépenses mensuelles, utilise **Choisir plusieurs mois** ou **Tous les mois**. Décoche une période pour l’exclure du solde, des totaux et du détail. Les cases de mois ne modifient aucun règlement. Le bouton **Marquer comme payés les mois cochés** demande confirmation avant de pointer les lignes des seuls mois inclus. La sélection est temporaire et se réinitialise en revenant au filtre mensuel. Chaque achat conserve la répartition du mois où il a été saisi.
+
 ## Récapitulatifs et règlements
 
 Depuis la version 1.2.4, **Budget** ajoute une dépense ponctuelle dans le détail, les totaux du mois et le calcul des remboursements. La répartition s’appuie sur les salaires du mois de la dépense. Les achats du widget et de la saisie rapide ne créent aucune charge récurrente. **Facture** alimente le récapitulatif des factures maison, à 70 % pour Jason et 30 % pour Aurore, indépendamment des salaires.
